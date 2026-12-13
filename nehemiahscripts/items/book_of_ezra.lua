@@ -1,7 +1,7 @@
-local game = Game()
+local game = POR.game
 
-BOOKOFEZRA_ITEM_ID = Isaac.GetItemIdByName("Book of Ezra") -- item id of Book of Ezra
-local TAINTED_NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local BOOKOFEZRA_ITEM_ID = POR.Items.BOOK_OF_EZRA -- item id of Book of Ezra
+local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 local doorsClosedForGreed = false -- tracks whether the raid is still waiting for Greed to die
 local builtGideonDungeon = false -- true only for a dungeon this mod built, so a legitimate Great Gideon visit is left untouched
 local raidingPlayer = nil -- the player who started the raid, remembered for the Member Card check on the Greed death

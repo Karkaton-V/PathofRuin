@@ -5,6 +5,25 @@ if EID then
     local sprite = Sprite()
     sprite:Load("gfx/ui/ruin_eid.anm2")
 
+    -- Stand-in for a Sprite that draws its own copy of an anm2 at a fraction of EID's icon size; EID resets. Scale on every icon it draws, so the shrink is applied inside Render
+    local function scaledIconSprite(anm2, factor)
+        local inner = Sprite()
+        inner:Load(anm2, true)
+
+        local proxy = { Scale = Vector.One, Color = Color(1, 1, 1, 1, 0, 0, 0) }
+        function proxy:SetFrame(...) return inner:SetFrame(...) end
+        function proxy:Play(...) return inner:Play(...) end
+        function proxy:IsPlaying(...) return inner:IsPlaying(...) end
+        function proxy:IsFinished(...) return inner:IsFinished(...) end
+        function proxy:Update() return inner:Update() end
+        function proxy:Render(position, topLeftClamp, bottomRightClamp)
+            inner.Scale = self.Scale * factor
+            inner.Color = self.Color
+            inner:Render(position, topLeftClamp, bottomRightClamp)
+        end
+        return proxy
+    end
+
     -- "Shortcut" / "Anim Name" / "Frame Number" / "Width" / "Height" / "Offset L" / "Offset Top" / "Sprite"
     EID:addIcon("RuinIcon", "Logo", -1, 31, 11, -1, 0, sprite)
     EID:addIcon("CementHeart", "CementHeart", -1, 16, 16, -1, 0, sprite)
@@ -12,123 +31,88 @@ if EID then
     EID:addIcon("YugiohCard", "Yugioh", -1, 16, 16, -1, 0, sprite)
     EID:addIcon("SoulofNehemiah", "NehemiahSoul", -1, 16, 16, -1, 0, sprite)
     EID:addIcon("Sealed", "AllStatsDown", -1, 16, 16, -1, 0, sprite)
-    EID:addIcon("ThrowBomb", "RedBomb", -1, 32, 32, -1, 0, sprite)
+    EID:addIcon("ThrowBomb", "RedBomb", -1, 16, 16, -1, 0, scaledIconSprite("gfx/ui/ruin_eid.anm2", 0.5)) -- RedBomb art is 32x32, drawn at half size to match the other icons
 
     EID:setModIndicatorIcon("RuinIcon")
 
 
 
 
-    -- MetaData
-    EID:addCardMetadata(Isaac.GetCardIdByName("FFool"), 0, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FMagician"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FHighPriestess"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FEmpress"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FEmperor"), 3, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FHierophant"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FLovers"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FChariot"), 3, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FJustice"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FHermit"), 3, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FWheelOfFortune"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FStrength"), 4, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FHangedMan"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FDeath"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FTemperance"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FDevil"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FTower"), 6, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FStar"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FMoon"), 3, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FSun"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FJudgement"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("FWorld"), 3, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("MPHierophant"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("MPJustice"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("SRSuicideKing"), 2, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("SRKingofClubs"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("SRJackofDiamonds"), 0, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("GracefulCharity"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("DisgracefulCharity"), 12, true)
-    EID:addCardMetadata(Isaac.GetCardIdByName("SoulOfNehemiah"), 6, false)
-
-
-
-
     -- Birthrights
-    EID:addBirthright(Isaac.GetPlayerTypeByName("Nehemiah", false), "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into blue spiders", "Nehemiah")
-    EID:addBirthright(Isaac.GetPlayerTypeByName("Nehemiah", true), "{{SoulofNehemiah}} Let loose the chains of fate and reclaim your rightful glory", "The Condemned")
+    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into blue spiders", "Nehemiah")
+    EID:addBirthright(POR.PlayerTypes.CONDEMNED, "{{SoulofNehemiah}} {{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra becomes {{Collectible" .. POR.Items.BOOK_OF_NEHEMIAH .. "}} Book of Nehemiah#Let loose the chains of fate and reclaim your rightful glory", "The Condemned")
 
     -- Active Items
-    EID:addCollectible(Isaac.GetItemIdByName("Happy Hour"), "{{ArrowUp}} All stats up +10%#Isaac is under the influence of a random worm", "Happy Hour")
-    EID:addCollectible(Isaac.GetItemIdByName("Nehemiah's Hammer"), "Gives Isaac a one-use melee weapon#Breaking rocks with the hammer dislodges chunks of stone that Isaac can throw at enemies", "Nehemiah's Hammer")
-    EID:addCollectible(Isaac.GetItemIdByName("Gold Brick"), "Gives Isaac midas rock tears that cause enemies to drop money", "Gold Brick")
-    EID:addCollectible(Isaac.GetItemIdByName("Book of Ezra"), "Summons a ray of light in the current room#{{ArrowUp}} Standing in it grants a fading all stats up", "Book of Ezra")
-    EID:addCollectible(Isaac.GetItemIdByName("Book of Nehemiah"), "{{Collectible" .. Isaac.GetItemIdByName("Book of Ezra") .. "}} Book of Ezra + {{Collectible160}} Crack the Sky", "Book of Nehemiah")
-    EID:addCollectible(Isaac.GetItemIdByName("Bag O' Bombs"), "Turns {{Bomb}} bombs into {{ThrowBomb}} throwable bombs, and back again", "Bag O' Bombs")
+    EID:addCollectible(POR.Items.HAPPY_HOUR, "{{ArrowUp}} All stats up +10% for the current room#Isaac also gets the effect of a random worm trinket for the room", "Happy Hour")
+    EID:addCollectible(POR.Items.NEHEMIAHS_HAMMER, "Gives Isaac a one-use melee weapon#Breaking rocks with the hammer dislodges chunks of stone that Isaac can throw at enemies", "Nehemiah's Hammer")
+    EID:addCollectible(POR.Items.GOLD_BRICK, "For the current room, Isaac shoots golden rock tears#50% chance to turn hit enemies to gold like {{Collectible202}} Midas' Touch, making them drop coins", "Gold Brick")
+    EID:addCollectible(POR.Items.BOOK_OF_EZRA, "Summons a ray of moonlight in the current room#{{ArrowUp}} Walking into it grants up to +50% all stats, fading over time#{{Shop}} As The Condemned in a shop, raids it instead: clears the stock and summons Greed (once per floor)#{{Indent}} Killing Greed spawns a trapdoor to the {{Collectible602}} Member Card shop", "Book of Ezra")
+    EID:addCollectible(POR.Items.BOOK_OF_NEHEMIAH, "{{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra + {{Collectible160}} Crack the Sky#The moonlight also dispels all curses except Labyrinth#{{Shop}} As The Condemned in a shop, raids it with Super Greed instead (once per floor)#{{Indent}} Killing it turns the shop into a Super Secret Shop, with better stock the more luck Isaac has", "Book of Nehemiah")
+    EID:addCollectible(POR.Items.BAG_O_BOMBS, "Turns {{Bomb}} bombs into {{ThrowBomb}} throwable bombs, and back again", "Bag O' Bombs")
 
     -- Passive Items
-    EID:addCollectible(Isaac.GetItemIdByName("Golden Apple"), "{{Freezing}} Freezes nearby enemies instead of taking fatal damage", "Golden Apple")
-    EID:addCollectible(Isaac.GetItemIdByName("Holy Smokes!"), "{{ArrowUp}} Angel room chance +20%#{{Burning}} Isaac gains an aura that burns enemies inside it", "Holy Smokes!")
-    EID:addCollectible(Isaac.GetItemIdByName("Woolen Blanket"), "{{HolyMantleSmall}} The first damage taken each floor is reduced to half a heart#Grants an extra long period of invincibility afterwards", "Woolen Blanket")
-    EID:addCollectible(Isaac.GetItemIdByName("The Memoir"), "{{ArrowDown}} Damage -0.4#{{ArrowDown}} Tears -0.4#{{ArrowUp}} Range, shot speed and speed +15%#Isaac gains a permanent tear-repelling aura", "The Memoir")
-    EID:addCollectible(Isaac.GetItemIdByName("Old Brick"), "{{ArrowDown}} Range -1.5#Isaac has a chance to shoot a compacted rock tear#{{Indent}} Shatters into multiple rocks on impact", "Old Brick")
-    EID:addCollectible(Isaac.GetItemIdByName("Cursed Ring"), "Enemies that touch Isaac become {{Sealed}}{{ColorPurple}}Sealed{{ColorText}}#{{Indent}} {{ArrowDown}} All stats down, and inflicts {{Slow}}{{ColorOlive}}Slow{{ColorText}}", "Cursed Ring")
-    EID:addCollectible(Isaac.GetItemIdByName("Pistanthrophobia"), "{{ArrowUp}} Damage +0.5 for each enemy in the room#Scales back {{ArrowDown}} down as enemies are killed", "Pistanthrophobia")
-    EID:addCollectible(Isaac.GetItemIdByName("Spike"), "Isaac gains a chargebar#When full, fires a spike ball that splits into rocks when it breaks", "Spike")
-    EID:addCollectible(Isaac.GetItemIdByName("Ammoniac"), "Isaac gains a slow chargebar#When full, fires 3 plasma projectiles in a spread that deal no damage#{{Indent}} Each enemy hit is evenly likely to be {{Burning}} burned, {{Confusion}} confused or {{Freezing}} frozen", "Ammoniac")
-    EID:addCollectible(Isaac.GetItemIdByName("Orpiment"), "{{Poison}} All tears become poison tears, dealing 3x tear damage as poison#Enemies killed by the poison burst into {{Poison}} poison creep#{{Indent}} Deals the same damage to nearby enemies#{{Indent}} 20% chance to poison them too, scaling with luck", "Orpiment")
+    EID:addCollectible(POR.Items.GOLDEN_APPLE, "{{Freezing}} Instead of taking fatal damage, Isaac turns nearby enemies to gold like {{Collectible202}} Midas' Touch and gains a long period of invincibility#The apple is used up", "Golden Apple")
+    EID:addCollectible(POR.Items.HOLY_SMOKES, "{{ArrowUp}} Angel room chance +20%#{{Burning}} Isaac gains an aura that burns enemies inside it", "Holy Smokes!")
+    EID:addCollectible(POR.Items.WOOLEN_BLANKET, "{{ArrowUp}} +2 Luck#{{HolyMantleSmall}} The first damage taken each floor is reduced to half a heart#Invincibility after every hit lasts twice as long", "Woolen Blanket")
+    EID:addCollectible(POR.Items.MEMOIR, "{{ArrowDown}} Damage -0.4#{{ArrowDown}} Tears -0.4#{{ArrowUp}} 3 random stats +15%, rolled once per run#Isaac gains a permanent tear-repelling aura like {{Collectible522}} Telekinesis", "The Memoir")
+    EID:addCollectible(POR.Items.OLD_BRICK, "{{ArrowDown}} Range -1.5#15% chance to shoot a large compacted rock tear that lobs like {{Collectible149}} Ipecac#{{Indent}} Shatters into 4 rocks on impact", "Old Brick")
+    EID:addCollectible(POR.Items.CURSED_RING, "Enemies that touch Isaac become {{Sealed}}{{ColorPurple}}Sealed{{ColorText}} for 8 seconds (+1 per luck)#{{Indent}} {{Slow}} {{ColorOlive}}Slowed{{ColorText}} and deal half contact damage", "Cursed Ring")
+    EID:addCollectible(POR.Items.PISTANTHROPHOBIA, "{{ArrowUp}} Damage +0.5 for each enemy in the room#Scales back {{ArrowDown}} down as enemies are killed", "Pistanthrophobia")
+    EID:addCollectible(POR.Items.SPIKE, "Isaac gains a chargebar#Release at full charge to roll a spike ball that pierces enemies, smashes rocks and bounces off walls#{{Indent}} Bursts into 2 rock tears (+1 per luck) when it stops", "Spike")
+    EID:addCollectible(POR.Items.AMMONIAC, "Isaac gains a slow chargebar that fires automatically when full#Fires 3 piercing plasma projectiles in a spread that deal no damage#{{Indent}} Each enemy hit is evenly likely to be {{Burning}} burned, {{Confusion}} confused or {{Freezing}} frozen#{{Indent}} Each projectile leaves a friendly fire where it ends", "Ammoniac")
+    EID:addCollectible(POR.Items.ORPIMENT, "{{Poison}} All tears become poison tears, dealing 3x tear damage as poison#Poisoned enemies burst into {{Poison}} poison creep when they die#{{Indent}} Deals the same damage to nearby enemies#{{Indent}} 20% chance to poison them too, scaling with luck#{{Indent}} 33% chance to leave a gas cloud that explodes if touched by fire", "Orpiment")
 
     -- Familiars
-    EID:addCollectible(Isaac.GetItemIdByName("The Masons"), "Gives a familiar that changes between rooms:#{{Indent}} A small Nehemiah that follows Isaac and shoots nail tears#{{Indent}} A lanky mason that follows Isaac and shoots compacted rock tears#{{Indent}} A buff wrecker that bounces around the room and shoots a spike ball#{{Indent}} An old man that shoots splitting rock tears", "The Masons")
+    EID:addCollectible(POR.Items.MASONS, "Gives a familiar that changes form every time a room is cleared:#{{Indent}} A small Nehemiah that follows Isaac and shoots nail tears#{{Indent}} A lanky mason that follows Isaac and shoots compacted rock tears#{{Indent}} A buff wrecker that bounces around the room and throws spike balls at nearby enemies#{{Indent}} An old man that follows Isaac and shoots splitting rock tears", "The Masons")
 
 
     -- Trinkets
-    EID:addTrinket(Isaac.GetTrinketIdByName("Windflower"), "Standing still grants a temporary tear-repelling aura#{{Indent}} Works like {{Card57}} The Reverse Magician", "Windflower")
-    EID:addTrinket(Isaac.GetTrinketIdByName("Oily Branch"), "{{Charm}} Tears have a 10% chance to charm an enemy, scaling with luck", "Oily Branch")
-    EID:addTrinket(Isaac.GetTrinketIdByName("Butterfly Wings"), "Spawned rocks have a 0.2% chance to be a tinted rock, scaling with luck", "Butterfly Wings")
+    EID:addTrinket(POR.Trinkets.WINDFLOWER, "Standing still for 5 seconds grants a temporary tear-repelling aura#{{Indent}} Works like {{Collectible522}} Telekinesis", "Windflower")
+    EID:addTrinket(POR.Trinkets.OILY_BRANCH, "{{Charm}} Tears have a 10% chance to charm an enemy#{{Indent}} Up to 80% at 10 luck", "Oily Branch")
+    EID:addTrinket(POR.Trinkets.BUTTERFLY_WINGS, "Each room has a 0.2% chance to turn one of its rocks into a tinted rock#{{Indent}} Up to 2% at 10 luck", "Butterfly Wings")
 
     -- Pickups
-    EID:addCard(Isaac.GetCardIdByName("FFool"), "{{RadiantCard}} Uses {{Collectible127}} Forget-Me-Now#{{RadiantCard}} Dispels all curses")
-    EID:addCard(Isaac.GetCardIdByName("FMagician"), "{{RadiantCard}} {{ArrowUp}} Range x2#{{RadiantCard}} {{ArrowUp}} Tears x3#{{RadiantCard}} Uses {{Collectible369}} Continuum")
-    EID:addCard(Isaac.GetCardIdByName("FHighPriestess"), "{{RadiantCard}} Summons a {{MomBossSmall}} Mom's Hand on Isaac")
-    EID:addCard(Isaac.GetCardIdByName("FEmpress"), "{{RadiantCard}} Uses {{Collectible230}}{{ColorBlack}} Abaddon")
-    EID:addCard(Isaac.GetCardIdByName("FEmperor"), "{{RadiantCard}} Teleports Isaac to the {{BossRushRoom}} boss challenge, {{ChallengeRoom}} challenge, {{SacrificeRoom}} sacrifice or {{CursedRoom}} cursed room")
-    EID:addCard(Isaac.GetCardIdByName("FHierophant"), "{{RadiantCard}} Spawns 2 {{GoldenHeart}}{{ColorYellow}} golden hearts")
-    EID:addCard(Isaac.GetCardIdByName("FLovers"), "{{RadiantCard}} Uses {{Collectible45}} Yum Heart#{{RadiantCard}} Spawns {{Collectible15}} <3")
-    EID:addCard(Isaac.GetCardIdByName("FChariot"), "{{RadiantCard}} Uses {{Collectible593}} Mars#{{RadiantCard}} Uses {{Collectible302}} Leo")
-    EID:addCard(Isaac.GetCardIdByName("FJustice"), "{{RadiantCard}} Spawns a {{Bomb}} double bomb, {{Key}} double key, {{Coin}} double coin and {{Heart}} double heart")
-    EID:addCard(Isaac.GetCardIdByName("FHermit"), "{{RadiantCard}} Spawns a trapdoor to the {{Collectible602}} VIP shop")
-    EID:addCard(Isaac.GetCardIdByName("FWheelOfFortune"), "{{RadiantCard}} Spawns a {{CraneGame}} crane game")
-    EID:addCard(Isaac.GetCardIdByName("FStrength"), "{{RadiantCard}} Uses {{Collectible625}} Mega Mush")
-    EID:addCard(Isaac.GetCardIdByName("FHangedMan"), "{{RadiantCard}} Uses {{Collectible719}} Keeper's Box 3 times in quick succession")
-    EID:addCard(Isaac.GetCardIdByName("FDeath"), "{{RadiantCard}} Uses {{Collectible237}} Death's Touch#{{RadiantCard}} Uses {{Collectible530}} Death's List")
-    EID:addCard(Isaac.GetCardIdByName("FTemperance"), "{{RadiantCard}} Spawns a {{Confessional}} confessional")
-    EID:addCard(Isaac.GetCardIdByName("FDevil"), "{{RadiantCard}} Uses {{Collectible712}} Lemegeton 3 times in quick succession")
-    EID:addCard(Isaac.GetCardIdByName("FTower"), "{{RadiantCard}} Drops 3 {{Bomb}}{{ColorRed}} giga bombs")
-    EID:addCard(Isaac.GetCardIdByName("FMoon"), "{{RadiantCard}} Teleports Isaac to the {{SuperSecretRoom}} super secret room")
-    EID:addCard(Isaac.GetCardIdByName("FSun"), "{{RadiantCard}} +2 {{SoulHeart}} soul hearts#{{RadiantCard}} Reveals all marked rooms on the map#{{RadiantCard}} Dispels {{CurseLost}} Curse of the Lost and {{CurseBlind}} Curse of the Blind#{{RadiantCard}} Uses {{Collectible651}} Star of Bethlehem")
-    EID:addCard(Isaac.GetCardIdByName("FJudgement"), "{{RadiantCard}} Spawns a {{BatteryBeggar}} battery beggar or a {{RottenBeggar}} rotten beggar")
-    EID:addCard(Isaac.GetCardIdByName("FWorld"), "{{RadiantCard}} Opens all doors#{{RadiantCard}} Spawns a {{LadderRoom}} trapdoor")
-    EID:addCard(Isaac.GetCardIdByName("MPHierophant"), "{{RadiantCard}} Spawns 2 {{CementHeart}} cement hearts")
-    EID:addCard(Isaac.GetCardIdByName("MPJustice"), "{{RadiantCard}} Spawns 2-4 {{DirtyChest}} old, {{Chest}} regular or {{HauntedChest}} haunted chests")
-    EID:addCard(Isaac.GetCardIdByName("SRSuicideKing"), "{{RedCard}} Spawns 4 items from the current room's item pool#{{Warning}} Taking 2 makes the others vanish and uses {{Collectible475}}{{ColorRed}} Plan C")
-    EID:addCard(Isaac.GetCardIdByName("SRKingofClubs"), "{{RedCard}}{{Warning}} Destroys all pickups in the current room#{{Indent}} Each has a 20% chance to become a {{Bomb}}{{ColorRed}} giga bomb{{ColorText}} instead")
-    EID:addCard(Isaac.GetCardIdByName("SRJackofDiamonds"), "{{RedCard}} Spawns a {{Coin}} coin and turns all other coins into nickels")
-    EID:addCard(Isaac.GetCardIdByName("GracefulCharity"), "{{YugiohCard}}{{Warning}} Destroys Isaac's 2 most recent items#Spawns 3 items from the current room's item pool")
-    EID:addCard(Isaac.GetCardIdByName("DisgracefulCharity"), "{{YugiohCard}} Returns the difference if Isaac has fewer pickups than when he entered the floor")
-    EID:addCard(Isaac.GetCardIdByName("SoulOfNehemiah"), "{{SoulofNehemiah}} Breaks all rocks in the room and spawns 3 rock chunks")
+    EID:addCard(POR.Cards.RADIANT_FOOL, "{{RadiantCard}} Uses {{Collectible127}} Forget-Me-Now#{{RadiantCard}} Dispels all curses except Labyrinth")
+    EID:addCard(POR.Cards.RADIANT_MAGICIAN, "For the current room:#{{RadiantCard}} {{ArrowUp}} Range x2#{{RadiantCard}} {{ArrowUp}} Tears x3#{{RadiantCard}} Grants {{Collectible369}} Continuum")
+    EID:addCard(POR.Cards.RADIANT_HIGH_PRIESTESS, "{{RadiantCard}} Summons a {{MomBossSmall}} Mom's Hand on Isaac")
+    EID:addCard(POR.Cards.RADIANT_EMPRESS, "{{RadiantCard}} Grants {{Collectible230}}{{ColorBlack}} Abaddon{{ColorText}} for the current room")
+    EID:addCard(POR.Cards.RADIANT_EMPEROR, "{{RadiantCard}} Teleports Isaac to the floor's {{MiniBoss}} miniboss, {{ChallengeRoom}} challenge, {{SacrificeRoom}} sacrifice or {{CursedRoom}} cursed room, checked in that order")
+    EID:addCard(POR.Cards.RADIANT_HIEROPHANT, "{{RadiantCard}} Spawns 2 {{GoldenHeart}}{{ColorYellow}} golden hearts")
+    EID:addCard(POR.Cards.RADIANT_LOVERS, "{{RadiantCard}} Uses {{Collectible45}} Yum Heart#{{RadiantCard}} Spawns {{Collectible15}} <3")
+    EID:addCard(POR.Cards.RADIANT_CHARIOT, "{{RadiantCard}} Grants {{Collectible593}} Mars and {{Collectible302}} Leo for the current room")
+    EID:addCard(POR.Cards.RADIANT_JUSTICE, "{{RadiantCard}} Spawns a {{Bomb}} double bomb, {{Key}} double key, {{Coin}} double coin and {{Heart}} double heart")
+    EID:addCard(POR.Cards.RADIANT_HERMIT, "{{RadiantCard}} Spawns a trapdoor to the {{Collectible602}} VIP shop")
+    EID:addCard(POR.Cards.RADIANT_WHEEL_OF_FORTUNE, "{{RadiantCard}} Spawns a {{CraneGame}} crane game")
+    EID:addCard(POR.Cards.RADIANT_STRENGTH, "{{RadiantCard}} Uses {{Collectible625}} Mega Mush")
+    EID:addCard(POR.Cards.RADIANT_HANGED_MAN, "{{RadiantCard}} Uses {{Collectible719}} Keeper's Box 3 times in quick succession")
+    EID:addCard(POR.Cards.RADIANT_DEATH, "{{RadiantCard}} Grants {{Collectible237}} Death's Touch and {{Collectible530}} Death's List for the current room")
+    EID:addCard(POR.Cards.RADIANT_TEMPERANCE, "{{RadiantCard}} Spawns a {{Confessional}} confessional")
+    EID:addCard(POR.Cards.RADIANT_DEVIL, "{{RadiantCard}} Uses {{Collectible712}} Lemegeton 3 times in quick succession")
+    EID:addCard(POR.Cards.RADIANT_TOWER, "{{RadiantCard}} Drops 3 live {{Bomb}}{{ColorRed}} giga bombs{{ColorText}} around the room")
+    EID:addCard(POR.Cards.RADIANT_MOON, "{{RadiantCard}} Teleports Isaac to the {{SuperSecretRoom}} super secret room")
+    EID:addCard(POR.Cards.RADIANT_SUN, "{{RadiantCard}} +2 {{SoulHeart}} soul hearts#{{RadiantCard}} Reveals the whole map#{{RadiantCard}} Dispels {{CurseLost}} Curse of the Lost and {{CurseBlind}} Curse of the Blind#{{RadiantCard}} Grants {{Collectible651}} Star of Bethlehem for the rest of the floor")
+    EID:addCard(POR.Cards.RADIANT_JUDGEMENT, "{{RadiantCard}} Spawns a {{BatteryBeggar}} battery beggar#{{Indent}} 5% chance for a {{RottenBeggar}} rotten beggar instead")
+    EID:addCard(POR.Cards.RADIANT_WORLD, "{{RadiantCard}} Opens all doors#{{RadiantCard}} Spawns a {{LadderRoom}} trapdoor")
+    EID:addCard(POR.Cards.MISPRINTED_HIEROPHANT, "{{RadiantCard}} Spawns 2 {{CementHeart}} cement hearts")
+    EID:addCard(POR.Cards.MISPRINTED_JUSTICE, "{{RadiantCard}} Spawns 2-4 {{DirtyChest}} old, {{Chest}} regular or {{HauntedChest}} haunted chests")
+    EID:addCard(POR.Cards.SUICIDE_KING, "{{RedCard}} Spawns 4 items from the {{TreasureRoom}} treasure room pool#{{Warning}} Taking 2 makes the others vanish and uses {{Collectible475}}{{ColorRed}} Plan C")
+    EID:addCard(POR.Cards.KING_OF_CLUBS, "{{RedCard}}{{Warning}} Destroys all pickups in the current room#{{Indent}} Each has a 20% chance to become a {{Bomb}}{{ColorRed}} giga bomb{{ColorText}} instead")
+    EID:addCard(POR.Cards.JACK_OF_DIAMONDS, "{{RedCard}} Spawns a {{Coin}} coin and turns all other coins into nickels")
+    EID:addCard(POR.Cards.GRACEFUL_CHARITY, "{{YugiohCard}} Spawns 3 items from the {{TreasureRoom}} treasure room pool#{{Warning}} Taking one makes the others vanish")
+    EID:addCard(POR.Cards.DISGRACEFUL_CHARITY, "{{YugiohCard}} Returns the difference if Isaac has fewer pickups than when he entered the floor")
+    EID:addCard(POR.Cards.SOUL_OF_NEHEMIAH, "{{SoulofNehemiah}} Breaks all rocks in the room and spawns up to 3 rock chunks#{{Indent}} 75% chance for each to be golden, otherwise 50% to be tinted")
 
     -- Transformation Pointers
-    EID:assignTransformation("collectible", Isaac.GetItemIdByName("Book of Ezra"), EID.TRANSFORMATION["BOOKWORM"])
+    EID:assignTransformation("collectible", POR.Items.BOOK_OF_EZRA, EID.TRANSFORMATION["BOOKWORM"])
 
 
 
 
     -- Compat
     if ANDROMEDA then
-        EID:addCard(Isaac.GetCardIdByName("FStar"), "{{RadiantCard}} Teleports Isaac to the {{Planetarium}} planetarium#{{Indent}} Redirects to an {{AbPlanetarium}} abandoned planetarium if the item room was already visited")
+        EID:addCard(POR.Cards.RADIANT_STAR, "{{RadiantCard}} Teleports Isaac to the {{Planetarium}} planetarium#{{Indent}} Redirects to an {{AbPlanetarium}} abandoned planetarium if the item room was already visited")
     else
-        EID:addCard(Isaac.GetCardIdByName("FStar"), "{{RadiantCard}} Teleports Isaac to the {{Planetarium}} planetarium")
+        EID:addCard(POR.Cards.RADIANT_STAR, "{{RadiantCard}} Teleports Isaac to the {{Planetarium}} planetarium")
     end
 
 end

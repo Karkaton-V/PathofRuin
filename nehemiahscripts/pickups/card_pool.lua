@@ -16,8 +16,8 @@ local RUNE_MIN, RUNE_MAX                   = 32, 41  -- RUNE_HAGALAZ .. RUNE_BLA
 local SPECIAL_MIN, SPECIAL_MAX             = 42, 54  -- CARD_CHAOS .. CARD_ERA_WALK
 local REVERSE_TAROT_MIN, REVERSE_TAROT_MAX = 56, 77  -- CARD_REVERSE_FOOL .. CARD_REVERSE_WORLD
 
--- Looked up directly (not via the local in runes.lua) so this file has no load-order dependency on it
-local SOUL_OF_NEHEMIAH_ID = Isaac.GetCardIdByName("SoulOfNehemiah")
+-- From POR.Cards (sharedscripts/ids.lua), so this file has no load-order dependency on runes.lua
+local SOUL_OF_NEHEMIAH_ID = POR.Cards.SOUL_OF_NEHEMIAH
 
 -- Custom cards eligible for the Tarot/Reverse Tarot swap (King of Clubs and Disgraceful Charity are excluded -- they use the dedicated pools below)
 local ALL_CARD_IDS = {}

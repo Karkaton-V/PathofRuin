@@ -1,6 +1,4 @@
-local game = Game()
-
-OILYBRANCH_TRINKET_ID = Isaac.GetTrinketIdByName("Oily Branch") -- trinket id of Oily Branch
+local OILYBRANCH_TRINKET_ID = POR.Trinkets.OILY_BRANCH -- trinket id of Oily Branch
 
 local BASE_CHANCE = 0.10 -- at 0 luck
 local MAX_CHANCE = 0.80 -- at +10 luck

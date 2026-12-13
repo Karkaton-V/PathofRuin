@@ -1,4 +1,4 @@
-GOLDBRICK_ITEM_ID = Isaac.GetItemIdByName("Gold Brick") -- item id of Gold Brick
+local GOLDBRICK_ITEM_ID = POR.Items.GOLD_BRICK -- item id of Gold Brick
 
 local PETRIFY_CHANCE = 0.5
 local GOLD_DUST_COUNT = 8 -- matches the impact burst on a golden boulder (nehemiahs_boulder.lua)

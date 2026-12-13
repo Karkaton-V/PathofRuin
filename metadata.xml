@@ -1,54 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <metadata>
-    <name>Path of Ruin: Nehemiah's Usurpance</name>
-    <directory>PathofRuin</directory>
-    <description>Journey through The Basement as Nehemiah, a new character for Isaac to cosplay.
+    <name>Path of Ruin</name>
+    <directory>pathofruin</directory>
+    <id>3855282504</id>
+    <description>[i]Journey through The Basement as Nehemiah, a new persona for Isaac to don[/i]
 
-[h1] Nehemiah [/h1]
+[h1]Nehemiah[/h1]
+Play [i]The Binding of Isaac: Repentance[/i] with a new twist!
+[list]
+[*] Nehemiah is a [b]rock-focused[/b] character, cracking open rocks for grabbable chunks which deal [b]big damage[/b]!
+[*] With Nehemiah's signature item, [b]Nehemiah's Hammer[/b], you can carve out these rocks or just use the hammer as a melee weapon.
+[/list]
 
-Play The Binding of Isaac: Repentance with a new twist!
-| Nehemiah is a rock focused character, cracking open rocks for grabbable chunks which deal big damage!
-| With Nehemiah's signature item, &quot;Nehemiah's Hammer&quot;, You can carve out these rocks or just use the hammer as a melee weapon.
+[h1]Tainted Nehemiah - [i]&quot;The Condemned&quot;[/i][/h1]
+When playing as Tainted Nehemiah, he loses his beloved hammer in favor of an old locked book.
+[list]
+[*] This new item, [b]The Book of Ezra[/b], gives Isaac a fading buff when standing in the light it shines.
+[*] Tainted Nehemiah's book also has some [i]secret interactions[/i] when used in a certain room...
+[/list]
 
-[h1] Tainted Nehemiah (&quot;The Condemned&quot;) [/h1]
+[h1]Unlockables[/h1]
+Nehemiah has a whopping [b]15 unlocks[/b], and Tainted Nehemiah has [b]7[/b]!
+[list]
+[*] Some items start unlocked, and some I've kept out of circulation due to being on the buggy side.
+[/list]
 
-When playing as Tainted Nehemiah, you lose Nehemiah's signature hammer, in favor of an old locked book.
-| This new item, &quot;The Book of Ezra&quot;, gives Isaac a fading buff when standing in the light it shines.
-| Tainted Nehemiah's book also has some secret interactions when used in a certain room...
 
-[h1] Unlockables [/h1]
+[h1]Credits[/h1]
+[h3]Team Ruin[/h3]
+[tr][td][b]Karkaton[/b][/td][td]Creator, Programmer, Creative Designer, Artist, Room Designer[/td][/tr]
 
-Nehemiah has a whopping 15 unlocks, and Tainted Nehemiah has 7!
-| There are some items that start unlocked, and some that I've kept out of circulation due to being on the buggy side
 
-[h1] Credits [/h1]
+[h3]Other[/h3]
+[table]
+[tr][td][b]Ferpe[/b][/td][td]Artist[/td][/tr]
+[tr][td][b]Ridiculon[/b][/td][td]Voice Lines[/td][/tr]
+[/table]
 
-Team Ruin:
-Karkaton: Creator, Programmer, Creative Designer, Artist, Room Designer
-Cable_Guy: Artist, Tester
-Disashterous: Tester
+[h1]Download Mirror[/h1]
+[url=https://github.com/Karkaton-V/PathofRuin]Github Repo[/url]
 
-Other:
-Ferpe: Artist
-Ridiculon: Voice Lines
+[h1]Bug Reporting / Contact[/h1]
+If you've encountered bugs or compatibility issues, [b][u]PLEASE[/u][/b] let me know in the comments or at any of the contacts below.
+[quote]Please be warned, this is my first big mod for Isaac, so bug fixes might take me some time.[/quote]
+[list]
+[*] [b]Discord:[/b] @karkavon
+[*] [b]Instagram:[/b] [url=https://www.instagram.com/karkavon]@karkavon[/url]
+[/list]
 
-[h1] Download Mirror [/h1]
-
-https://github.com/Karkaton-V/PathofRuin
-
-[h1] Bug Reporting/Contact [/h1]
-
-If you've encountered bugs or compatibility issues, PLEASE let me know at any of these contacts below.
-| Please be warned, this is my first big mod for Isaac so bug fixes might take me some time.
-
-Discord: @karkavon
-Instagram: @tboi_pathofruin
-
-Feel free to also leave a comment here, and I hope you enjoy Wave 1 of Path of Ruin, Nehemiah's Usurpance!
-*Make sure to check the update logs and my instagram! When major updates release, I'll post them there!
-
+Feel free to also leave a comment here, and I hope you enjoy [b]Wave 1[/b] of [i]Path of Ruin: Nehemiah's Usurpance[/i]!
+[i]* Make sure to check the update logs and my Instagram! When major updates release, I'll post them there![/i]
 </description>
-    <version>1.0.1</version>
-    <visibility>Public</visibility>
+    <version>1.1</version>
+    <visibility>Private</visibility>
+    <tag id="Lua"/>
+    <tag id="Items"/>
+    <tag id="Active Items"/>
+    <tag id="Trinkets"/>
+    <tag id="Cards"/>
+    <tag id="Pickups"/>
     <tag id="Player Characters"/>
-    <tag id="Player Characters"/>
+    <tag id="Familiars"/>
+    <tag id="Rooms"/>
+    <tag id="Challenges"/>
+    <tag id="Graphics"/>
+    <tag id="Sound Effects"/>
 </metadata>

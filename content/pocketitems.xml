@@ -20,7 +20,7 @@
     <card id="17" name="XVI - The Tower!"           type="tarot_reverse" hidden="true"   description="Destruction Brings Destruction"             announcer="385"  announcerdelay="60"  mimiccharge="6"  hud="FTower"           pickup="516" />
     <card id="18" name="XVII - The Stars!"          type="tarot_reverse" hidden="true"   description="May You Find What Fate Holds"               announcer="383"  announcerdelay="60"  mimiccharge="12" hud="FStar"            pickup="517" />
     <card id="19" name="XVIII - The Moon!"          type="tarot_reverse" hidden="true"   description="May You Find All That Has Yet Been Found"   announcer="382"  announcerdelay="60"  mimiccharge="3"  hud="FMoon"            pickup="518" />
-    <card id="20" name="XIX - The Sun!"             type="tarot_reverse" hidden="true"   description="May the Light Find and Empower You"         announcer="384"  announcerdelay="60"  mimiccharge="12" hud="FSun"             pickup="519" />
+    <card id="20" name="XIX - The Sun!"             type="tarot_reverse" hidden="true"   description="May the Light Find and Empower You"         mimiccharge="12" hud="FSun"             pickup="519" />
     <card id="21" name="XX - Judgement!"            type="tarot_reverse" hidden="true"   description="Judge the Insatiable"                       announcer="348"  announcerdelay="60"  mimiccharge="12" hud="FJudgement"       pickup="520" />
     <card id="22" name="XXI - The World!"           type="tarot_reverse" hidden="true"   description="Open the Path and be Free"                  announcer="386"  announcerdelay="60"  mimiccharge="3"  hud="FWorld"           pickup="521" />
 

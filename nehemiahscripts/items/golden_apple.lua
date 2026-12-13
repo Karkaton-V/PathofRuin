@@ -1,6 +1,4 @@
-local game = Game()
-
-GOLDENAPPLE_ITEM_ID = Isaac.GetItemIdByName("Golden Apple") -- item id of Golden Apple
+local GOLDENAPPLE_ITEM_ID = POR.Items.GOLDEN_APPLE -- item id of Golden Apple
 -- Costume is fully automatic: the <costume id="..." type="passive"> entry in costumes2.xml matches the <passive id="..."> entry in items.xml
 
 local INVINCIBILITY_FRAMES = 500 -- ~10 seconds, using the empirically-tuned ~50fps conversion
@@ -15,9 +13,9 @@ function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, count
     local player = entity:ToPlayer()
     if not player then return end
 
-    if player:HasInvincibility() then return false end -- still within the i-frames from a previous save
+    if not player:HasCollectible(GOLDENAPPLE_ITEM_ID) then return end -- checked first so a player without the apple never has damage cancelled here
 
-    if not player:HasCollectible(GOLDENAPPLE_ITEM_ID) then return end
+    if player:HasInvincibility() then return false end -- still within the i-frames from a previous save
     if amount < getTotalHealth(player) then return end -- not fatal; let it through normally
 
     player:AddGoldenHearts(1)

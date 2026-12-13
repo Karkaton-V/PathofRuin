@@ -1,7 +1,7 @@
 local game = POR.game
 
-MASONS_ITEM_ID = Isaac.GetItemIdByName("The Masons") -- item id of The Masons
-MASONS_VARIANT = Isaac.GetEntityVariantByName("The Masons") -- familiar variant 3564 in entities2.xml
+local MASONS_ITEM_ID = POR.Items.MASONS -- item id of The Masons
+local MASONS_VARIANT = POR.EntityVariants.MASONS -- familiar variant 3564 in entities2.xml
 
 local FOLLOWER_ANM2 = "gfx/masons1.anm2" -- directional float/shoot sheet layout the first three crews share
 local ROAMER_ANM2 = "gfx/masons2.anm2" -- single-facing Idle/Shoot loops, already pointed at mason_spike.png

@@ -1,9 +1,9 @@
-local game = Game()
+local game = POR.game
 
-AMMONIAC_ITEM_ID = Isaac.GetItemIdByName("Ammoniac") -- item id of Ammoniac
+local AMMONIAC_ITEM_ID = POR.Items.AMMONIAC -- item id of Ammoniac
 
-PLASMA_TYPE = EntityType.ENTITY_EFFECT
-PLASMA_VARIANT = Isaac.GetEntityVariantByName("Plasma Projectile") -- custom entity (entities2.xml), art at resources/gfx/plasma.anm2
+local PLASMA_TYPE = EntityType.ENTITY_EFFECT
+local PLASMA_VARIANT = POR.EntityVariants.PLASMA_PROJECTILE -- custom entity (entities2.xml), art at resources/gfx/plasma.anm2
 
 -- Amnestone art per costume folder; one half leaves the other on the Brimstone sheet, no entry falls back to shared
 local AMNESTONE_SHEETS = {
@@ -162,8 +162,8 @@ local STATUS_DURATION_SECONDS = 2
 local STATUS_DURATION_FRAMES = STATUS_DURATION_SECONDS * FRAMES_PER_SECOND
 
 -- A destroyed bolt leaves a Movable Fireplace (33.10.0), flagged friendly and left to fend for itself
-AMMONIAC_FIRE_TYPE = EntityType.ENTITY_FIREPLACE
-AMMONIAC_FIRE_VARIANT = 10 -- Movable Fireplace variant; no FireplaceVariant enum exists in the API
+local AMMONIAC_FIRE_TYPE = EntityType.ENTITY_FIREPLACE
+local AMMONIAC_FIRE_VARIANT = 10 -- Movable Fireplace variant; no FireplaceVariant enum exists in the API
 
 -- Spawns a friendly Movable Fireplace at the given position, owned by the given player.
 local function igniteFirePatch(pos, player)
@@ -220,7 +220,7 @@ local function firePlasmaBolt(player, direction)
     local data = bolt:GetData()
     data.POR_PlasmaOwner = player
     data.POR_PlasmaVelocity = vel
-    data.POR_PlasmaExpireFrame = Isaac.GetFrameCount() + lifetimeFrames
+    data.POR_PlasmaLifetime = math.ceil(lifetimeFrames / 2) -- updates the bolt lives, matching the duration it had when timed on the 60Hz render clock (which kept ticking while paused)
     data.POR_PlasmaHit = {} -- InitSeeds of enemies already affected by this bolt, so pierced enemies are only hit once
 
     bolt:GetSprite():Play("Idle", true)
@@ -304,7 +304,7 @@ function POR.AmmoniacEffectUpdate(_, effect)
     local data = effect:GetData()
     if not data.POR_PlasmaOwner then return end
 
-    if Isaac.GetFrameCount() >= data.POR_PlasmaExpireFrame then
+    if effect.FrameCount >= data.POR_PlasmaLifetime then
         igniteFirePatch(effect.Position, data.POR_PlasmaOwner)
         effect:Remove()
         return

@@ -1,5 +1,4 @@
 local game = POR.game
-local player = Isaac.GetPlayer()
 
 local swingActive = false
 local swingOwner = nil
@@ -18,7 +17,7 @@ local ROCK_CHECK_OFFSETS = {
     Vector(0, -40),
 }
 
-NEHEMIAHSHAMMER_ITEM_ID = Isaac.GetItemIdByName("Nehemiah's Hammer")
+local NEHEMIAHSHAMMER_ITEM_ID = POR.Items.NEHEMIAHS_HAMMER
 
 -- Uses ToRock() instead of a manual GridEntityType list — catches all rock subtypes
 local function canDestroyGridEntity(gridEntity)

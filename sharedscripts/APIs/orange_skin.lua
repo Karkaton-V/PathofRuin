@@ -158,10 +158,11 @@ end
 -- Refreshes only on a real change, so callers may invoke this every frame; excluded characters are forced off
 function POR.SetOrangeSkin(player, enabled)
     enabled = enabled or false
-    if not usesSharedCostumes(player:GetPlayerType()) then enabled = false end
-
     local pData = player:GetData()
-    if pData.POR_OrangeSkin == enabled then return end
+    if not enabled and not pData.POR_OrangeSkin then return end -- fast exit for the common per-frame "off and already off" call, skipping the costume suffix lookup
+
+    if enabled and not usesSharedCostumes(player:GetPlayerType()) then enabled = false end
+    if (pData.POR_OrangeSkin or false) == enabled then return end
 
     pData.POR_OrangeSkin = enabled
     refreshOrangeSkin(player)

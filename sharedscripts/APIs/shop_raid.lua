@@ -1,4 +1,4 @@
-local game = Game()
+local game = POR.game
 
 local RAID = {}
 POR.ShopRaid = RAID

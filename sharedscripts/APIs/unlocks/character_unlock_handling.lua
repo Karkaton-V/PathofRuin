@@ -5,13 +5,13 @@ local game = POR.game
 local UNLOCKS = {}
 POR.CharacterUnlocks = UNLOCKS
 
-local NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", false)
-local CONDEMNED_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
+local CONDEMNED_TYPE = POR.PlayerTypes.CONDEMNED
 local NEHEMIAH_ACHIEVEMENT = "POR_Nehemiah"
 local CONDEMNED_ACHIEVEMENT = "POR_Condemned"
 
 local HOME_CLOSET_GRID_INDEX = 94 -- the bedroom closet in Home, the room vanilla hands the tainted characters over in
-local GREAT_GIDEON_TYPE = 907 -- no EntityType constant is exposed for that entity, the id comes from the StageAPI boss table
+local GREAT_GIDEON_TYPE = POR.EntityTypes.GREAT_GIDEON
 
 -- Returns an achievement id only when the name resolves to a modded entry, since GetAchievementIdByName hands back a vanilla id for anything unknown
 local function achievementId(name)
@@ -90,6 +90,7 @@ end
 -- Hands The Condemned over once the closet finishes opening, which is the same cue vanilla and Fiend Folio unlock on
 function UNLOCKS.OnSlotUpdate(_, slot)
     if not slot:GetSprite():IsFinished("PayPrize") then return end
+    if Isaac.GetPlayer():GetPlayerType() ~= NEHEMIAH_TYPE or not condemnedLocked() then return end -- any other character's closet must not hand out The Condemned
     unlockAchievement(CONDEMNED_ACHIEVEMENT)
 end
 

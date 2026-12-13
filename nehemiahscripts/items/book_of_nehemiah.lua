@@ -1,7 +1,7 @@
-local game = Game()
+local game = POR.game
 
-BOOKOFNEHEMIAH_ITEM_ID = Isaac.GetItemIdByName("Book of Nehemiah") -- item id of Book of Nehemiah
-local TAINTED_NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local BOOKOFNEHEMIAH_ITEM_ID = POR.Items.BOOK_OF_NEHEMIAH -- item id of Book of Nehemiah
+local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 local doorsClosedForGreed = false -- tracks whether the raid is still waiting for Super Greed to die
 local raidingPlayer = nil -- the player who started the raid, remembered for the luck check on the Super Greed death
 

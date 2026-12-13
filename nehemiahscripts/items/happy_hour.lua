@@ -1,6 +1,4 @@
-local game = Game()
-
-HAPPYHOUR_ITEM_ID = Isaac.GetItemIdByName("Happy Hour") -- item id of Happy Hour
+local HAPPYHOUR_ITEM_ID = POR.Items.HAPPY_HOUR -- item id of Happy Hour
 
 local WORM_TRINKETS = {
     TrinketType.TRINKET_PULSE_WORM,

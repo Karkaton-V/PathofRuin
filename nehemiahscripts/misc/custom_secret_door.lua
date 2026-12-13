@@ -1,9 +1,9 @@
-local game = Game()
+local game = POR.game
 
 local SECRET_DOOR = {}
 POR.SecretDoor = SECRET_DOOR
 
-local TAINTED_NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 
 local REQUIRED_BOMB_HITS = 2
 local BOMB_PROXIMITY = 90 -- same range used to match an explosion to a door
@@ -16,18 +16,28 @@ SECRET_DOOR.OneShotBombTests = {
     end,
 }
 
+local presenceFrame, presenceCached = -1, false -- door render/update ask this per door every frame, so the answer is reused within a frame
+
 -- True if any player in the run is currently Tainted Nehemiah
 local function isTaintedNehemiahPresent()
-    return POR:ForEachPlayer(function(player)
-        if player:GetPlayerType() == TAINTED_NEHEMIAH_TYPE then
-            return true
-        end
-    end) == true
+    local frame = Isaac.GetFrameCount()
+    if frame ~= presenceFrame then
+        presenceFrame = frame
+        presenceCached = PlayerManager.AnyoneIsPlayerType(TAINTED_NEHEMIAH_TYPE)
+    end
+    return presenceCached
 end
 
 -- The door found from outside, leading into a secret/super secret room; gets the full reveal sequence
 local function isSecretEntryDoor(door)
     return door.TargetRoomType == RoomType.ROOM_SECRET or door.TargetRoomType == RoomType.ROOM_SUPERSECRET
+end
+
+-- True for a door a Red Key or Cracked Key cut into the wall, which arrives open and must never be gated shut again
+local function isRedRoomDoor(door)
+    local target = game:GetLevel():GetRoomByIdx(door.TargetRoomIndex, -1)
+    if not target or not target.Flags then return false end
+    return target.Flags & RoomDescriptor.FLAG_RED_ROOM == RoomDescriptor.FLAG_RED_ROOM
 end
 
 -- True while standing inside a secret/super secret room; any door here gets the new skin too
@@ -83,16 +93,19 @@ local function getDoorState(door)
         sprite:Load("gfx/grid/SecretDoor.anm2", true)
         sprite.Rotation = DIRECTION_ROTATION[door.Direction] or 0
 
-        if isSecretEntryDoor(door) then
-            sprite:Play("Hidden", true)
-        elseif door:IsOpen() then
+        local redRoom = isRedRoomDoor(door)
+
+        if redRoom or door:IsOpen() then
             sprite:Play(openedAnim(), true)
+        elseif isSecretEntryDoor(door) then
+            sprite:Play("Hidden", true)
         else
             sprite:Play("Closed", true)
         end
 
         local isOnlyDoor = isInSecretRoom() and countRoomDoors() <= 1 -- the only door in a room is never gated, so the player cannot be trapped
-        data = { sprite = sprite, bombHits = 0, wasOpen = door:IsOpen(), needsGating = (not door:IsOpen()) and not isOnlyDoor, oneShotArmed = false }
+        local gated = (not door:IsOpen()) and not isOnlyDoor and not redRoom
+        data = { sprite = sprite, bombHits = 0, wasOpen = door:IsOpen(), needsGating = gated, oneShotArmed = false }
         doorStates[key] = data
     end
     return data
@@ -164,19 +177,17 @@ end
 
 -- Advances animations and enforces the bomb gate; Close() alone leaves physics open, so CollisionClass is forced solid
 function SECRET_DOOR.OnDoorUpdate(_, door)
-    if shouldSkinDoor(door) then
-        local lockData = getDoorState(door)
-        if lockData.needsGating and lockData.bombHits < (lockData.oneShotArmed and 1 or requiredHitsFor()) then
-            if door:IsOpen() then
-                door:Close(true)
-                door.Busted = false
-            end
-            door.CollisionClass = GridCollisionClass.COLLISION_WALL
-        end
-    end
-
     if not shouldSkinDoor(door) then return end
     local data = getDoorState(door)
+
+    if data.needsGating and data.bombHits < (data.oneShotArmed and 1 or requiredHitsFor()) then
+        if door:IsOpen() then
+            door:Close(true)
+            door.Busted = false
+        end
+        door.CollisionClass = GridCollisionClass.COLLISION_WALL
+    end
+
     local sprite = data.sprite
 
     if sprite:IsFinished("Discovering") then

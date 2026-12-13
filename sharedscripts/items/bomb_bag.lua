@@ -1,6 +1,6 @@
-local game = Game()
+local game = POR.game
 
-BOMBBAG_ITEM_ID = Isaac.GetItemIdByName("Bag O' Bombs") -- item id of Bag O' Bombs (name must match items.xml exactly)
+local BOMBBAG_ITEM_ID = POR.Items.BAG_O_BOMBS -- item id of Bag O' Bombs (name must match items.xml exactly)
 
 local THROWABLE_BOMB_VARIANT = 41 -- EntityType.ENTITY_PICKUP (5), Variant 41 = "Throwable Bomb" pickup (5.41.0)
 local HELD_BOMB_TYPE, HELD_BOMB_VARIANT, HELD_BOMB_SUBTYPE = EntityType.ENTITY_BOMB, 13, 0 -- 4.13.0 = the live bomb Isaac is currently carrying overhead

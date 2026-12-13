@@ -1,11 +1,25 @@
-HOLYSMOKES_ITEM_ID = Isaac.GetItemIdByName("Holy Smokes!") -- item id of Holy Smokes!
+local HOLYSMOKES_ITEM_ID = POR.Items.HOLY_SMOKES -- item id of Holy Smokes!
 
-local ANGEL_CHANCE_BONUS = 20 -- +20 Angel Room chance
+local ANGEL_CHANCE_BONUS = 0.2 -- +20% Angel Room chance; the level stores chances as 0-1, the old +20 on MC_PRE_DEVIL_APPLY_ITEMS guaranteed a deal room every floor
 
--- Boosts Angel Room chance, not Devil; hooked on MC_PRE_DEVIL_APPLY_ITEMS since that's where most chance-boosting items apply, before the stage penalty
-function POR.HolySmokesAngelChance(_, chance)
-    if not PlayerManager.FirstCollectibleOwner(HOLYSMOKES_ITEM_ID) then return end
-    return chance + ANGEL_CHANCE_BONUS
+-- Adds the angel chance to the current floor once, tracked in the floor save since the level resets its angel chance every floor
+local function applyAngelChance()
+    if not PlayerManager.AnyoneHasCollectible(HOLYSMOKES_ITEM_ID) then return end
+
+    local floor = POR:FloorSave()
+    if floor and floor.POR_HolySmokesApplied then return end
+
+    POR.game:GetLevel():AddAngelRoomChance(ANGEL_CHANCE_BONUS)
+    if floor then floor.POR_HolySmokesApplied = true end
+end
+
+function POR.HolySmokesNewLevel()
+    applyAngelChance()
+end
+
+-- Covers picking the item up mid-floor
+function POR.HolySmokesAddCollectible(_, itemId)
+    if itemId == HOLYSMOKES_ITEM_ID then applyAngelChance() end
 end
 
 -- Burn aura radius matches the glow sprite in holy_smokes_item.anm2
@@ -30,10 +44,15 @@ local AURA_SPRITE = Sprite()
 AURA_SPRITE:Load("gfx/characters/holy_smokes_item.anm2", true)
 AURA_SPRITE:Play("HeadDown", true)
 AURA_SPRITE.Scale = Vector(3, 3)
+local auraUpdatedFrame = -1 -- the render callback fires once per player and twice in reflective rooms, so the animation is stepped once per render frame
 
 function POR.HolySmokesRenderAura(_, player, renderOffset)
     if not player:HasCollectible(HOLYSMOKES_ITEM_ID) then return end
 
-    AURA_SPRITE:Update()
+    local frame = Isaac.GetFrameCount()
+    if frame ~= auraUpdatedFrame then
+        auraUpdatedFrame = frame
+        AURA_SPRITE:Update()
+    end
     AURA_SPRITE:Render(Isaac.WorldToRenderPosition(player.Position) + renderOffset + Vector(0, 48), Vector.Zero, Vector.Zero)
 end

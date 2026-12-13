@@ -1,15 +1,15 @@
-local game = Game()
+local game = POR.game
 
-SPIKE_ITEM_ID = Isaac.GetItemIdByName("Spike") -- item id of Spike
+local SPIKE_ITEM_ID = POR.Items.SPIKE -- item id of Spike
 
-SPIKE_TYPE = EntityType.ENTITY_EFFECT
-SPIKE_VARIANT = Isaac.GetEntityVariantByName("Spike Ball") -- a custom entity (entities2.xml), fully custom AI/physics -- not tied to vanilla Ball and Chain (893), which fights the manual sprite control
+local SPIKE_TYPE = EntityType.ENTITY_EFFECT
+local SPIKE_VARIANT = POR.EntityVariants.SPIKE_BALL -- a custom entity (entities2.xml), fully custom AI/physics -- not tied to vanilla Ball and Chain (893), which fights the manual sprite control
 
 local FRAGMENT_DAMAGE_MULT = 0.75 -- matches the boulder/old brick fragment burst convention elsewhere in this project
 local MAX_FRAGMENTS = 10
 local BASE_LIFETIME_SECONDS = 2
 local FRAMES_PER_SECOND = 30
-local HIT_COOLDOWN_FRAMES = 20 -- per-enemy deflect/speed-restore cooldown (damage itself has no cooldown -- see below)
+local HIT_COOLDOWN_FRAMES = 10 -- game frames of per-enemy deflect/speed-restore cooldown (damage itself has no cooldown -- see below); was 20 on the 60Hz render clock
 local ENEMY_DEFLECT_ANGLE = 15 -- degrees, randomized +/- on each enemy pierce
 local ENEMY_SPEED_RESTORE = 3 -- speed regained on each enemy pierce, capped at the original launch speed of the ball
 local SHADOW_HEIGHT_OFFSET = -10 -- raises the ball sprite off the shadow, since ball_and_chain.anm2 pivots at the centre of the frame and would otherwise draw over it; matches the 10px pivot drop rock_pickup.anm2 uses
@@ -39,7 +39,7 @@ local CHARGEBAR_ANIM_FRAMES = 100 -- "Charging" has 101 frames (0-100); scrubbed
 local CHARGEBAR_OFFSET = Vector(18, -54) -- scaled by player.SpriteScale at render time, matching the reference mod
 local MAX_CHARGE_FRAMES = 80 -- ~2.67s to fully charge (half the fill rate); nothing fires until it's reached, then release to fire
 
--- Registered first (main.lua loads spike.lua before ammoniac.lua), so this bar keeps the base CHARGEBAR_OFFSET and later-registered bars offset around it
+-- Registered first (main.lua loads spike.lua before ammoniac.lua), so this bar takes the lowest free slot: the base CHARGEBAR_OFFSET, or one slot up when a vanilla chargebar is showing (chargebar_stacking.lua)
 POR.RegisterChargeBarItem(SPIKE_ITEM_ID)
 local CHARGEBAR_STACK_SPACING = 24 -- vertical gap between stacked bars, pre-SpriteScale
 
@@ -86,7 +86,7 @@ function POR.SpawnSpikeBall(player, spawnPos, vel, scale, fragmentOverride)
     data.POR_SpikeVelocity = vel
     data.POR_SpikeLaunchSpeed = vel:Length() -- ceiling for the speed restored by piercing an enemy
     data.POR_SpikeDecayPerFrame = vel:Length() / lifetimeFrames -- linear falloff to ~0 by the time it expires
-    data.POR_SpikeExpireFrame = Isaac.GetFrameCount() + lifetimeFrames
+    data.POR_SpikeLifetime = math.ceil(lifetimeFrames / 2) -- updates the ball lives: half the decay budget, matching how long it lasted when this was timed on the 60Hz render clock, which also kept ticking while paused
     data.POR_SpikeIcy = player:HasCollectible(CollectibleType.COLLECTIBLE_URANUS) -- cached at spawn, since Uranus is a passive
     data.POR_SpikeFragments = fragmentOverride -- nil leaves the burst on the default (2 + Luck) count
 
@@ -234,7 +234,7 @@ function POR.SpikeEffectUpdate(_, effect)
     local data = effect:GetData()
     if not data.POR_SpikeOwner then return end
 
-    if Isaac.GetFrameCount() >= data.POR_SpikeExpireFrame then
+    if effect.FrameCount >= data.POR_SpikeLifetime then
         explode(effect)
         return
     end
@@ -258,8 +258,9 @@ function POR.SpikeEffectUpdate(_, effect)
 
             local enemyData = ent:GetData()
             local lastHit = enemyData.POR_SpikeLastHitFrame
-            if not lastHit or Isaac.GetFrameCount() - lastHit >= HIT_COOLDOWN_FRAMES then
-                enemyData.POR_SpikeLastHitFrame = Isaac.GetFrameCount()
+            local now = game:GetFrameCount()
+            if not lastHit or now - lastHit >= HIT_COOLDOWN_FRAMES then
+                enemyData.POR_SpikeLastHitFrame = now
 
                 vel = vel:Rotated(math.random(-ENEMY_DEFLECT_ANGLE, ENEMY_DEFLECT_ANGLE))
                 local restoredSpeed = math.min(data.POR_SpikeLaunchSpeed, vel:Length() + ENEMY_SPEED_RESTORE)

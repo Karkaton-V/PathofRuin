@@ -1,6 +1,6 @@
-local game = Game()
+local game = POR.game
 
-BUTTERFLYWINGS_TRINKET_ID = Isaac.GetTrinketIdByName("Butterfly Wings") -- trinket id of Butterfly Wings
+local BUTTERFLYWINGS_TRINKET_ID = POR.Trinkets.BUTTERFLY_WINGS -- trinket id of Butterfly Wings
 
 local BASE_CHANCE = 0.002 -- 0.2% at 0 luck
 local MAX_CHANCE = 0.02 -- 2% at +10 luck
@@ -8,8 +8,8 @@ local CHANCE_PER_LUCK = (MAX_CHANCE - BASE_CHANCE) / 10
 
 -- Luck-scaled chance to upgrade a plain rock into a Tinted Rock (skips rooms that already have one)
 function POR.ButterflyWingsNewRoom()
-    local player = Isaac.GetPlayer(0)
-    if not player:HasTrinket(BUTTERFLYWINGS_TRINKET_ID) then return end
+    local player = PlayerManager.FirstTrinketOwner(BUTTERFLYWINGS_TRINKET_ID) -- any holder in co-op, not just player 1
+    if not player then return end
 
     local room = game:GetRoom()
     local plainRocks = {}

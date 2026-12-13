@@ -1,4 +1,4 @@
--- Draws a 30 minute countdown across the top of the screen during the beta test challenge, stepping aside when Enhanced Boss Bars claims the same edge
+-- Draws a countdown (5 minutes plus a bonus per floor) across the top of the screen during the beta test challenge, stepping aside when Enhanced Boss Bars claims the same edge
 
 local game = POR.game
 
@@ -48,19 +48,9 @@ local TEXT_COLOR = KColor(1, 1, 1, 1, 0, 0, 0)
 local sprites = nil
 local font = nil
 
--- The challenge id for the beta test, resolved by name so a shifting id never points the timer at the wrong run
-local function challengeId()
-    if type(Isaac.GetChallengeIdByName) ~= "function" then return nil end
-
-    local ok, id = pcall(Isaac.GetChallengeIdByName, CHALLENGE_NAME)
-    if not ok or not id or id <= Challenge.CHALLENGE_NULL then return nil end
-    return id
-end
-
--- True only while the beta test challenge is the run in progress, since the timer belongs to that challenge alone
+-- True only while the beta test challenge is the run in progress; the id lookup is cached in challenges.lua since this runs every render frame
 local function inBetaTest()
-    local id = challengeId()
-    return id ~= nil and Isaac.GetChallenge() == id
+    return POR.InChallenge(CHALLENGE_NAME)
 end
 
 -- Builds the sprites and font once and reuses them, as a render callback must not load files every frame
