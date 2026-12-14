@@ -1,4 +1,4 @@
--- Manually swaps in unlocked custom cards on vanilla Tarot/Reverse Tarot/Suit/Special/Rune rolls, since custom cards are hidden from the game's own pools.
+-- Swaps unlocked custom cards into fresh vanilla card rolls
 
 local CARD_POOL = {}
 POR.CardPool = CARD_POOL
