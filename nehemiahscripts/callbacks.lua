@@ -131,8 +131,8 @@ POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE, POR.DumbLuckPlayerUpdate)
 POR:AddCallback(ModCallbacks.MC_POST_FIRE_TEAR,     POR.OilyBranchFireTear)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.ButterflyWingsNewRoom)
 
--- Card Pool (unlock-gated Tarot/Reverse Tarot/Suit/Special/Rune swaps)
-POR:AddCallback(ModCallbacks.MC_POST_PICKUP_SELECTION, POR.CardPool.OnPickupSelection)
+-- Card Pool (unlock-gated Tarot/Reverse Tarot/Suit/Special/Rune swaps, on fresh card rolls only)
+POR:AddCallback(ModCallbacks.MC_GET_CARD, POR.CardPool.OnGetCard)
 
 -- Cement Heart
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,      POR.CementHeart.FixPickupSprite, PickupVariant.PICKUP_HEART)

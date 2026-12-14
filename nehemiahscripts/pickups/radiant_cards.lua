@@ -38,7 +38,7 @@ function POR.SetCardFront(cardId, animName)
     cardConfig.ModdedCardFront:Play(animName, true)
 end
 
--- Card id -> world-pickup anm2; the card entries in entities2.xml are disabled, so the sprite is set by hand
+-- Card id -> world-pickup anm2; custom cards have no entities2.xml entries, so the sprite is set by hand
 local CARD_PICKUP_ANM2 = {}
 
 function POR.RegisterCardPickupSprite(cardId, anm2)
