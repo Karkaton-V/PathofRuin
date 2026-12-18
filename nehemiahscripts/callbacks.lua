@@ -5,6 +5,8 @@ POR:AddCallback(ModCallbacks.MC_POST_PLAYER_INIT,     POR.NehemiahInit)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_INIT,     POR.TaintedNehemiahInit)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE,   POR.NehemiahLostSkin)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_RENDER,   POR.NehemiahLostSheet)
+POR:AddCallback(ModCallbacks.MC_USE_ITEM,             POR.NehemiahRestoreAfterReroll, CollectibleType.COLLECTIBLE_D4)
+POR:AddCallback(ModCallbacks.MC_USE_ITEM,             POR.NehemiahRestoreAfterReroll, CollectibleType.COLLECTIBLE_D100)
 POR:AddCallback(ModCallbacks.MC_POST_ADD_COLLECTIBLE, POR.OnAddCollectibleBirthrightSwap)
 
 -- Active item uses
@@ -124,7 +126,7 @@ POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.WoolenBlanketEvaluateCac
 POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,     POR.WoolenBlanketNewLevel)
 
 -- The Memoir
-POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.MemoirEvaluateCache, POR.MEMOIR_CACHE_FLAGS)
+POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.MemoirEvaluateCache)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE, POR.MemoirRefreshAura)
 
 -- Trinkets
@@ -180,6 +182,7 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,               POR.SecretDoor.OnN
 
 -- Sealed status effect
 POR:AddCallback(ModCallbacks.MC_NPC_UPDATE, POR.Sealed.OnNpcUpdate)
+POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.Sealed.OnPlayerTakeDamage, EntityType.ENTITY_PLAYER)
 
 -- Secret Room Challenge
 POR:AddCallback(ModCallbacks.MC_POST_NPC_INIT,     POR.SecretRoomChallenge.OnNpcInit)
@@ -194,3 +197,17 @@ POR:AddCallback(ModCallbacks.MC_USE_ITEM,          POR.NehemiahsChiselUse, POR.I
 POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,    POR.NehemiahsChisel.OnEvaluateCache, CacheFlag.CACHE_WEAPON)
 POR:AddCallback(ModCallbacks.MC_POST_KNIFE_UPDATE, POR.NehemiahsChisel.OnKnifeUpdate)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,     POR.NehemiahsChisel.OnNewRoom)
+
+-- Fiend Folio compat
+table.insert(POR.SecretDoor.OneShotBombTests, POR.FiendFolioCompat.CopperBombTest)
+table.insert(POR.RaidRewardOverrides,         POR.FiendFolioCompat.GolemSubwayRaidReward)
+table.insert(POR.ROCKTABLE.SheetOverrides,    POR.FiendFolioCompat.BoulderSheet)
+table.insert(POR.HappyHourWormSources,        POR.FiendFolioCompat.HappyHourWorms)
+table.insert(POR.HappyHourExtraWorms,         POR.FiendFolioCompat.HappyHourKingWorm)
+
+-- AshMod compat
+table.insert(POR.HappyHourOnUse, POR.AshModCompat.HappyHourEarworm)
+
+-- StageAPI compat (Super Secret Shop backdrop and rocks)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.BuildSecretShopGfx)
+table.insert(POR.SecretShopDressers, POR.StageAPICompat.DressSecretShop)

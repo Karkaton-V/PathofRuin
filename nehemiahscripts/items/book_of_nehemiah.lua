@@ -21,7 +21,7 @@ local LUCK_ROOMS = {
 local SS_SHOP_VARIANTS = {}
 for _, bracket in ipairs(LUCK_ROOMS) do SS_SHOP_VARIANTS[bracket.variant] = true end
 
-local ssShopGfx = nil -- built on demand because the StageAPI constructors only exist once it has loaded
+POR.SecretShopDressers = POR.SecretShopDressers or {}
 local ssShopDoors = {} -- per slot { sprite, wasOpen } for the doors in the room, rebuilt on every room change
 
 local SS_SHOP_DOOR_ANM2 = "gfx/grid/SS Shop Door.anm2"
@@ -34,23 +34,11 @@ local DOOR_ROTATION = {
     [Direction.RIGHT] = 90,
 }
 
--- Registers the room file and builds the backdrop and rocks for the shop, as neither loads unaided
+-- Registers the Super Secret Shop room file, which does not load unaided
 function POR.BookofNehemiahLoadRooms()
     if type(RoomConfig) == "table" and type(RoomConfig.LoadStb) == "function" then
         RoomConfig.LoadStb(StbType.SPECIAL_ROOMS, 0, ROOMS_FILE)
     end
-
-    if not StageAPI then return end
-
-    local backdrop = StageAPI.BackdropHelper({
-        Walls = { "1" },
-        NFloors = { "nfloor" },
-    }, "gfx/backdrop/ssshop_", ".png")
-
-    local grids = StageAPI.GridGfx()
-    grids:SetRocks("gfx/grid/rocks_ssshop.png")
-
-    ssShopGfx = StageAPI.RoomGfx(backdrop, grids)
 end
 
 -- True when the current room is one of the swapped in Super Secret Shop layouts
@@ -123,9 +111,7 @@ function POR.BookofNehemiahNewRoom()
     ssShopDoors = {}
     if not inSecretShop() then return end
 
-    if StageAPI and ssShopGfx then
-        StageAPI.ChangeRoomGfx(ssShopGfx)
-    end
+    for _, dress in ipairs(POR.SecretShopDressers) do dress() end
 
     restockSecretShop()
 end

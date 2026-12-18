@@ -14,9 +14,6 @@ local STAT_CACHE_FLAGS = {
     CacheFlag.CACHE_SHOTSPEED,
     CacheFlag.CACHE_LUCK,
 }
-local ALL_STAT_FLAGS = CacheFlag.CACHE_DAMAGE | CacheFlag.CACHE_FIREDELAY | CacheFlag.CACHE_SPEED
-    | CacheFlag.CACHE_RANGE | CacheFlag.CACHE_SHOTSPEED | CacheFlag.CACHE_LUCK
-POR.MEMOIR_CACHE_FLAGS = ALL_STAT_FLAGS -- exposed for the MC_EVALUATE_CACHE registration in nehemiahscripts/callbacks.lua
 
 -- Rolls the 3 bonus stats once per player; the roll is kept in the run save (as a plain list, which serializes cleanly) so a continue does not reroll it, and cached as a set in GetData for the cache callback
 local function getMemoirStats(player)

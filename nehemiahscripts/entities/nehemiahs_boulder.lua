@@ -38,27 +38,29 @@ local NEHEMIAH_TINTED_BONUS = 0.05 -- untainted Nehemiah's tinted bonus, unchang
 BOULDER.KIND_DATA = {
     [BOULDER.KIND_NORMAL] = {
         Sheet = "gfx/effects/rock_variation_1.png",
-        SheetFF = "gfx/effects/rock_variation_1_ff.png",
         PickupVariant = BOULDER.PICKUP_VARIANT,
         ProjectileVariant = BOULDER.PROJECTILE_VARIANT,
     },
     [BOULDER.KIND_GOLDEN] = {
         Sheet = "gfx/effects/rock_variation_3.png",
-        SheetFF = "gfx/effects/rock_variation_3_ff.png",
         PickupVariant = BOULDER.PICKUP_VARIANT_GOLDEN,
         ProjectileVariant = BOULDER.PROJECTILE_VARIANT_GOLDEN,
     },
     [BOULDER.KIND_TINTED] = {
         Sheet = "gfx/effects/rock_variation_2.png",
-        SheetFF = "gfx/effects/rock_variation_2_ff.png",
         PickupVariant = BOULDER.PICKUP_VARIANT_TINTED,
         ProjectileVariant = BOULDER.PROJECTILE_VARIANT_TINTED,
     },
 }
 
--- Prefers the _ff spritesheet for a kind while Fiend Folio is loaded, read at call time since that mod loads after this file
+BOULDER.SheetOverrides = BOULDER.SheetOverrides or {}
+
+-- Picks the spritesheet for a kind, letting compat files swap it at call time
 local function kindSheet(kindData)
-    if FiendFolio and kindData.SheetFF then return kindData.SheetFF end
+    for _, override in ipairs(BOULDER.SheetOverrides) do
+        local sheet = override(kindData)
+        if sheet then return sheet end
+    end
     return kindData.Sheet
 end
 
