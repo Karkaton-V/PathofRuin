@@ -402,6 +402,8 @@ function BOULDER:PickupUpdate(effect)
         local player = ent:ToPlayer()
         if player
             and player.Variant == 0
+            and player:GetPlayerType() ~= PlayerType.PLAYER_THEFORGOTTEN_B
+            and not player:GetHeldEntity()
             and player:IsExtraAnimationFinished()
             and not player:IsCoopGhost()
             and not player:GetData().POR_HoldingBoulder
@@ -629,6 +631,7 @@ function BOULDER:PostPlayerUpdate(player)
                 player:AnimatePickup(Sprite(), false, "HideItem")
                 pData.POR_HoldingBoulder = false
                 pData.POR_BoulderFrameCount = 0
+                pData.POR_BoulderRelift = nil
             end
         else
             for _, chest in ipairs(Isaac.FindInRadius(player.Position, 10, EntityPartition.PICKUP)) do
@@ -637,9 +640,11 @@ function BOULDER:PostPlayerUpdate(player)
                 end
             end
 
-            if player:IsExtraAnimationFinished() then -- re-play the hold animation each time the previous one ends
+            local relift = pData.POR_BoulderRelift and not player:GetSprite():IsPlaying("Hit")
+            if relift or player:IsExtraAnimationFinished() then -- re-play the hold animation each time the previous one ends
                 player:AnimatePickup(BOULDER:BuildHeldSprite(pData.POR_HoldingBoulderSheet, pData.POR_HoldingBoulderVariant), false, "LiftItem")
                 pData.POR_BoulderFrameCount = 1
+                pData.POR_BoulderRelift = nil
             end
         end
 
@@ -661,6 +666,17 @@ function BOULDER:StopHolding(player, playHideAnim)
         end
         pData.POR_HoldingBoulder = false
         pData.POR_BoulderFrameCount = 0
+        pData.POR_BoulderRelift = nil
+    end
+end
+
+-- Marks a hurt boulder carrier so the carry sprite the hit wiped gets put back once the hit animation ends
+---@param entity Entity
+---@function
+function BOULDER:OnPlayerDamaged(entity)
+    local player = entity:ToPlayer()
+    if player and player:GetData().POR_HoldingBoulder then
+        player:GetData().POR_BoulderRelift = true
     end
 end
 

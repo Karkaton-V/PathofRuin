@@ -26,6 +26,7 @@ for _, variant in ipairs(POR.ROCKTABLE.ALL_PROJECTILE_VARIANTS) do
     POR:AddCallback(ModCallbacks.MC_POST_EFFECT_UPDATE, POR.ROCKTABLE.ProjectileUpdate, variant)
 end
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE, POR.ROCKTABLE.PostPlayerUpdate)
+POR:AddCallback(ModCallbacks.MC_POST_ENTITY_TAKE_DMG, POR.ROCKTABLE.OnPlayerDamaged, EntityType.ENTITY_PLAYER)
 POR:AddCallback(ModCallbacks.MC_POST_UPDATE,        POR.ROCKTABLE.HideRocksOnTrapdoor)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.ROCKTABLE.RestorePersistentBoulders)
 -- Wrapped since RestoreHeldBoulderVisual is colon-defined but ForEachPlayer calls func(player, i) directly
