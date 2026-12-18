@@ -25,6 +25,15 @@ local GAS_CLOUD_SPAWN_CHANCE = 0.33
 local GAS_IGNITE_RADIUS = 120
 local GAS_IGNITE_DAMAGE_MULT = 2
 local GAS_IGNITE_VISUAL = EffectVariant.BOMB_EXPLOSION
+local GAS_TOUCH_RADIUS = 40 * GAS_CLOUD_SCALE
+
+local FIRE_EFFECTS = {
+    [EffectVariant.BLUE_FLAME] = true,
+    [EffectVariant.HOT_BOMB_FIRE] = true,
+    [EffectVariant.RED_CANDLE_FLAME] = true,
+    [EffectVariant.FIRE_JET] = true,
+    [EffectVariant.FIRE_WAVE] = true,
+}
 
 local gasClouds = {} -- keyed by the InitSeed on the cloud effect: { entity, owner, damage }
 
@@ -36,9 +45,11 @@ function POR.OrpimentClearPoisonedOnNewRoom(_)
     gasClouds = {}
 end
 
--- True if the entity counts as fire for igniting a gas cloud: currently burning, or a Fire Mind / TEAR_BURN tear
+-- True if the entity counts as fire for igniting a gas cloud: something burning, a lit fireplace, a flame effect, or a Fire Mind / TEAR_BURN tear
 local function isFireSource(ent)
     if ent:HasEntityFlags(EntityFlag.FLAG_BURN) then return true end
+    if ent.Type == EntityType.ENTITY_FIREPLACE then return ent.HitPoints > 1 end
+    if ent.Type == EntityType.ENTITY_EFFECT then return FIRE_EFFECTS[ent.Variant] == true end
 
     local tear = ent:ToTear()
     if tear and (tear.Variant == TearVariant.FIRE_MIND or tear:HasTearFlags(TearFlags.TEAR_BURN)) then
@@ -69,7 +80,7 @@ function POR.OrpimentUpdateGasClouds(_)
             gasClouds[initSeed] = nil
         else
             local ignited = false
-            for _, ent in ipairs(Isaac.FindInRadius(record.entity.Position, record.entity.Size, EntityPartition.ENEMY | EntityPartition.TEAR)) do
+            for _, ent in ipairs(Isaac.FindInRadius(record.entity.Position, GAS_TOUCH_RADIUS, EntityPartition.ENEMY | EntityPartition.TEAR | EntityPartition.EFFECT)) do
                 if isFireSource(ent) then
                     ignited = true
                     break

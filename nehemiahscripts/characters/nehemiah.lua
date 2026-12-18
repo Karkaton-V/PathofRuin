@@ -54,6 +54,28 @@ function POR:TaintedNehemiahInit(player)
     CustomHealthAPI.Library.AddHealth(player, POR.CementHeart.KEY, POR.CementHeart.MAX_HP) -- replaces the vanilla armor players.xml no longer grants
 end
 
+-- Puts the character anm2 and costume back a frame after a reroll item such as D4 or D100 rebuilds the player's costumes
+function POR.NehemiahRestoreAfterReroll(_, _, _, player)
+    POR.scrum_master_schedule.Schedule(1, function()
+        if not player or not player:Exists() then return end
+
+        local playerType = player:GetPlayerType()
+        local costume, anm2
+        if playerType == NEHEMIAH_TYPE then
+            costume, anm2 = NEHEMIAH_COSTUME, "gfx/characters/nehemiah.anm2"
+        elseif playerType == TAINTED_NEHEMIAH_TYPE then
+            costume, anm2 = NEHEMIAHB_COSTUME, "gfx/characters/nehemiahb.anm2"
+        else
+            return
+        end
+
+        local sprite = player:GetSprite()
+        if sprite:GetFilename() ~= anm2 then sprite:Load(anm2, true) end
+        player:TryRemoveNullCostume(costume)
+        player:AddNullCostume(costume)
+    end)
+end
+
 -- True for the two layers that carry the body art, which is all the Lost curse repaints
 local function isSkinLayer(layer)
     local name = layer:GetName():lower()

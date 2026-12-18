@@ -69,6 +69,8 @@ include("nehemiahscripts.items.masons")
 
 -- Loaded after the files they hook into, so the bomb tests, raid reward override and raid boss swap attach to tables that already exist
 include("sharedscripts.compat.fiendfolio")
+include("sharedscripts.compat.ashmod")
+include("sharedscripts.compat.stageapi")
 include("sharedscripts.compat.godsgambit")
 include("nehemiahscripts.compat.nehemiahs_chisel")
 

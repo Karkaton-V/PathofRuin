@@ -6,7 +6,7 @@ local function blanketState(player)
     return POR:RunSave(player) or player:GetData()
 end
 
--- Reduces the first hit each floor to exactly half a heart
+-- Reduces the first hit each floor to exactly half a heart, including the Womb-onward full-heart hits
 function POR.WoolenBlanketTakeDamage(_, entity, amount, damageFlags, source, countdownFrames)
     local player = entity:ToPlayer()
     if not player then return end
@@ -14,10 +14,10 @@ function POR.WoolenBlanketTakeDamage(_, entity, amount, damageFlags, source, cou
 
     local pData = player:GetData()
     local state = blanketState(player)
-    if not pData.POR_WoolenBlanketApplying and not state.POR_WoolenBlanketUsedThisFloor and amount > 1 then
+    if not pData.POR_WoolenBlanketApplying and not state.POR_WoolenBlanketUsedThisFloor and POR.EffectiveHitDamage(amount, damageFlags) > 1 then
         state.POR_WoolenBlanketUsedThisFloor = true
         pData.POR_WoolenBlanketApplying = true
-        player:TakeDamage(1, damageFlags, source, countdownFrames)
+        player:TakeDamage(1, damageFlags | DamageFlag.DAMAGE_NO_MODIFIERS, source, countdownFrames)
         pData.POR_WoolenBlanketApplying = false
         return false
     end
