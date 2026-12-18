@@ -1,4 +1,4 @@
-MEMOIR_ITEM_ID = Isaac.GetItemIdByName("The Memoir") -- item id of The Memoir
+local MEMOIR_ITEM_ID = POR.Items.MEMOIR -- item id of The Memoir
 
 local DAMAGE_DOWN = 0.4
 local TEARS_DOWN = 0.4
@@ -16,22 +16,30 @@ local STAT_CACHE_FLAGS = {
 }
 local ALL_STAT_FLAGS = CacheFlag.CACHE_DAMAGE | CacheFlag.CACHE_FIREDELAY | CacheFlag.CACHE_SPEED
     | CacheFlag.CACHE_RANGE | CacheFlag.CACHE_SHOTSPEED | CacheFlag.CACHE_LUCK
-POR.MEMOIR_CACHE_FLAGS = ALL_STAT_FLAGS -- exposed for the MC_EVALUATE_CACHE registration in main.lua
+POR.MEMOIR_CACHE_FLAGS = ALL_STAT_FLAGS -- exposed for the MC_EVALUATE_CACHE registration in nehemiahscripts/callbacks.lua
 
--- Rolls the 3 bonus stats once per player and remembers the choice for the rest of the run
+-- Rolls the 3 bonus stats once per player; the roll is kept in the run save (as a plain list, which serializes cleanly) so a continue does not reroll it, and cached as a set in GetData for the cache callback
 local function getMemoirStats(player)
     local pData = player:GetData()
-    if not pData.POR_MemoirStats then
+    if pData.POR_MemoirStats then return pData.POR_MemoirStats end
+
+    local save = POR:RunSave(player)
+    local rolled = save and save.POR_MemoirStats
+    if not rolled then
         local pool = {}
         for _, flag in ipairs(STAT_CACHE_FLAGS) do table.insert(pool, flag) end
 
-        local chosen = {}
+        rolled = {}
         for _ = 1, RANDOM_STAT_COUNT do
-            chosen[table.remove(pool, math.random(#pool))] = true
+            table.insert(rolled, table.remove(pool, math.random(#pool)))
         end
-        pData.POR_MemoirStats = chosen
+        if save then save.POR_MemoirStats = rolled end
     end
-    return pData.POR_MemoirStats
+
+    local chosen = {}
+    for _, flag in ipairs(rolled) do chosen[flag] = true end
+    pData.POR_MemoirStats = chosen
+    return chosen
 end
 
 function POR.MemoirEvaluateCache(_, player, cacheFlag)
@@ -57,15 +65,16 @@ function POR.MemoirEvaluateCache(_, player, cacheFlag)
 end
 
 -- Tear-repelling aura: re-triggers the Telekinesis trick from Windflower on a timer instead of a standstill check, so it never lapses (see dumb_luck.lua)
-local TELEKINESIS_REFRESH_FRAMES = 60 -- ~2 seconds at 30fps
+local TELEKINESIS_REFRESH_FRAMES = 30 -- game frames, ~1 second; the same real interval as the old 60 on the 60Hz render clock
 
 function POR.MemoirRefreshAura(_, player)
     if not player:HasCollectible(MEMOIR_ITEM_ID) then return end
 
     local pData = player:GetData()
     local lastTrigger = pData.POR_MemoirLastTelekinesis or -math.huge
-    if Isaac.GetFrameCount() - lastTrigger < TELEKINESIS_REFRESH_FRAMES then return end
+    local now = POR.game:GetFrameCount()
+    if now - lastTrigger < TELEKINESIS_REFRESH_FRAMES then return end
 
-    pData.POR_MemoirLastTelekinesis = Isaac.GetFrameCount()
+    pData.POR_MemoirLastTelekinesis = now
     player:UseActiveItem(CollectibleType.COLLECTIBLE_TELEKINESIS, UseFlag.USE_NOANNOUNCER | UseFlag.USE_NOANIM | UseFlag.USE_OWNED)
 end

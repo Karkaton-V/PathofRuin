@@ -9,20 +9,33 @@ local ABYSS_NAME = "[POR] Revenge of the Abyss"
 local ABYSS_CEMENT_HEARTS = 3
 local NO_HAMMER_NAME = "[POR] Who Needs Hammers?"
 
--- Resolves a challenge name to the id, returning nil when the lookup is unavailable or the name is unknown
-local function challengeId(name)
-    if type(Isaac.GetChallengeIdByName) ~= "function" then return nil end
+local challengeIdCache = {} -- name -> id, or false once a lookup has failed; ids never change after mods load
 
-    local ok, id = pcall(Isaac.GetChallengeIdByName, name)
-    if not ok or not id or id <= Challenge.CHALLENGE_NULL then return nil end
+-- Resolves a challenge name to the id once and caches it, returning nil when the lookup is unavailable or the name is unknown
+function POR.GetChallengeId(name)
+    local cached = challengeIdCache[name]
+    if cached ~= nil then return cached or nil end
+
+    local id = nil
+    if type(Isaac.GetChallengeIdByName) == "function" then
+        local ok, result = pcall(Isaac.GetChallengeIdByName, name)
+        if ok and result and result > Challenge.CHALLENGE_NULL then id = result end
+    end
+
+    challengeIdCache[name] = id or false
     return id
 end
 
--- True when the run currently in progress is the named challenge
-local function inChallenge(name)
-    local id = challengeId(name)
-    return id ~= nil and Isaac.GetChallenge() == id
+-- True when the run currently in progress is the named challenge; normal runs bail before any lookup
+function POR.InChallenge(name)
+    local current = Isaac.GetChallenge()
+    if current == Challenge.CHALLENGE_NULL then return false end
+
+    local id = POR.GetChallengeId(name)
+    return id ~= nil and current == id
 end
+
+local inChallenge = POR.InChallenge
 
 -- Hands every player the starting Cement Hearts for the challenge, granted as one call each the way the double pickup stacks them
 local function grantCementHearts(count)
@@ -33,8 +46,8 @@ local function grantCementHearts(count)
     end)
 end
 
-local NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", false)
-local CONDEMNED_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
+local CONDEMNED_TYPE = POR.PlayerTypes.CONDEMNED
 local HARD_MODE_MARK = 2 -- the value a completion mark holds once earned on hard, where 1 is the normal mode version of the same mark
 
 -- Lowest completion mark a character holds, so full marks on hard reads as 2 and any gap drops it lower; mirrors the Fiend Folio sweep, including the skip of the two unused ids
@@ -82,7 +95,7 @@ end
 
 -- Takes back the pocket active Nehemiah is built around, applied on continues too since nehemiah.lua re-grants it on every player init
 local function removeNehemiahsHammer()
-    local hammer = Isaac.GetItemIdByName("Nehemiah's Hammer")
+    local hammer = POR.Items.NEHEMIAHS_HAMMER
     if not hammer or hammer <= 0 then return end
 
     POR:ForEachPlayer(function(player)

@@ -24,7 +24,7 @@ function SEALED.Apply(npc, source, durationSeconds)
         npc.CollisionDamage = npc.CollisionDamage * DAMAGE_MULTIPLIER
     end
 
-    data[SEALED.KEY].ExpireFrame = Game():GetFrameCount() + durationFrames
+    data[SEALED.KEY].ExpireFrame = POR.game:GetFrameCount() + durationFrames
     npc:AddSlowing(EntityRef(source), durationFrames, SLOW_MULTIPLIER, SEAL_COLOR)
 end
 
@@ -33,7 +33,7 @@ function SEALED.OnNpcUpdate(_, npc)
     local sealedData = npc:GetData()[SEALED.KEY]
     if not sealedData then return end
 
-    if Game():GetFrameCount() >= sealedData.ExpireFrame then
+    if POR.game:GetFrameCount() >= sealedData.ExpireFrame then
         npc.CollisionDamage = sealedData.OriginalCollisionDamage
         npc:GetData()[SEALED.KEY] = nil
     end

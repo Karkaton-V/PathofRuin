@@ -118,12 +118,10 @@ function POR.OnNewLevelApplyCacheFlags()
 		return
 	end
 	local cacheFlags = run_save.CacheFlagsFloor
-	local num_players = POR.Game:GetNumPlayers()
-	for i = 0, (num_players - 1) do
-		local player = Isaac.GetPlayer(i)
+	POR:ForEachPlayer(function(player) -- was POR.Game (nil), which errored the first time a floor flag was queued
 		player:AddCacheFlags(cacheFlags)
 		player:EvaluateItems()
-	end
+	end)
 	run_save.CacheFlagsFloor = nil
 end
 
@@ -142,6 +140,6 @@ local pData = POR.PersistentDataHelper
 ---@scope POR.PersistentDataHelper
 function pData:GetPickupData(pickup)
 	local msg = "POR.PersistentDataHelper was used. This is a legacy function. Use POR:GetPickupData(pickup) instead!\n"
-	POR:Log(msg)
+	Isaac.DebugString(msg) -- POR:Log was never defined
 	return POR:GetPickupData(pickup)
 end

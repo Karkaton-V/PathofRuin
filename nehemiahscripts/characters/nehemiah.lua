@@ -1,12 +1,12 @@
 local game = POR.game
 
-local NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", false)
-local TAINTED_NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
+local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 local NEHEMIAH_COSTUME = Isaac.GetCostumeIdByPath("gfx/characters/nehemiah_addon.anm2")
 local NEHEMIAHB_COSTUME = Isaac.GetCostumeIdByPath("gfx/characters/nehemiahb_addon.anm2")
-local NEHEMIAHSHAMMER_ITEM_ID = Isaac.GetItemIdByName("Nehemiah's Hammer")
-local BOOKOFEZRA_ITEM_ID = Isaac.GetItemIdByName("Book of Ezra")
-local BOOKOFNEHEMIAH_ITEM_ID = Isaac.GetItemIdByName("Book of Nehemiah")
+local NEHEMIAHSHAMMER_ITEM_ID = POR.Items.NEHEMIAHS_HAMMER
+local BOOKOFEZRA_ITEM_ID = POR.Items.BOOK_OF_EZRA
+local BOOKOFNEHEMIAH_ITEM_ID = POR.Items.BOOK_OF_NEHEMIAH
 
 -- Lost art per character, keyed by player type; the Lost Curse leaves the type alone, so a live lookup still identifies them
 local LOST_SHEETS = {}
@@ -16,12 +16,6 @@ end
 if TAINTED_NEHEMIAH_TYPE and TAINTED_NEHEMIAH_TYPE > 0 then
     LOST_SHEETS[TAINTED_NEHEMIAH_TYPE] = "gfx/characters/costumes_nehemiahb/CondemnedLost.png"
 end
-
--- Sheet each character wears while the Lost curse is on them, since white fire and the Missing Poster both repaint the player as The Lost
-local LOST_SHEETS = {
-    [NEHEMIAH_TYPE] = "gfx/characters/costumes_nehemiah/NehemiahLost.png",
-    [TAINTED_NEHEMIAH_TYPE] = "gfx/characters/costumes_nehemiahb/CondemnedLost.png",
-}
 
 -- Character Inits
 --- @param player EntityPlayer
@@ -54,8 +48,8 @@ function POR:TaintedNehemiahInit(player)
     player:SetPocketActiveItem(BOOKOFEZRA_ITEM_ID, ActiveSlot.SLOT_POCKET, true)
     pool:RemoveCollectible(BOOKOFEZRA_ITEM_ID)
 
-    player:AddCollectible(PISTANTHROPHOBIA_ITEM_ID, 0, false)
-    pool:RemoveCollectible(PISTANTHROPHOBIA_ITEM_ID)
+    player:AddCollectible(POR.Items.PISTANTHROPHOBIA, 0, false)
+    pool:RemoveCollectible(POR.Items.PISTANTHROPHOBIA)
 
     CustomHealthAPI.Library.AddHealth(player, POR.CementHeart.KEY, POR.CementHeart.MAX_HP) -- replaces the vanilla armor players.xml no longer grants
 end
@@ -138,9 +132,8 @@ function POR.NehemiahLostSkin(_, player)
     local changed = false
 
     for _, layer in ipairs(sprite:GetAllLayers()) do
-        local name = layer:GetName():lower()
         local current = (layer:GetSpritesheetPath():lower():gsub("\\", "/"))
-        if (name:sub(1, 4) == "body" or name:sub(1, 4) == "head") and current ~= target then
+        if isSkinLayer(layer) and current ~= target then
             sprite:ReplaceSpritesheet(layer:GetLayerID(), sheet)
             changed = true
         end
@@ -149,6 +142,70 @@ function POR.NehemiahLostSkin(_, player)
     if changed then
         sprite:LoadGraphics()
     end
+end
+
+local GREAT_GIDEON_TYPE = POR.EntityTypes.GREAT_GIDEON
+local GIDEON_ALT_SHEET = "gfx/bosses/gideonAlt.png"
+local CHAOS_CARD_DAMAGE = 99999 -- what a Chaos Card carries, high enough that no boss health bar survives contact
+local GIDEON_POST_WAVE_STATE = 16 -- read off a live fight: state 1 while he cycles waves, 16 once they are done
+
+-- True once Gideon has finished his waves, keyed on his state because he never reports himself as a vulnerable enemy
+local function gideonWavesDone(npc)
+    return npc.State == GIDEON_POST_WAVE_STATE
+end
+
+-- Repaints Gideon in the alternate sheet, covering every layer since his anm2 splits him across several
+local function reskinGideon(npc)
+    local sprite = npc:GetSprite()
+    local target = GIDEON_ALT_SHEET:lower()
+    local changed = false
+
+    for _, layer in ipairs(sprite:GetAllLayers()) do
+        local current = (layer:GetSpritesheetPath():lower():gsub("\\", "/"))
+        if current ~= target then
+            sprite:ReplaceSpritesheet(layer:GetLayerID(), GIDEON_ALT_SHEET)
+            changed = true
+        end
+    end
+
+    if changed then
+        sprite:LoadGraphics()
+    end
+end
+
+-- Deals the Chaos Card's damage and then forces the death, since his health already reads zero by this phase and damage alone leaves him standing
+local function dealFinishingBlow(npc, player)
+    npc:TakeDamage(CHAOS_CARD_DAMAGE, 0, EntityRef(player), 0)
+    npc:Kill()
+end
+
+-- Mama Mega finishes Great Gideon off once his waves are done, which is the shortcut this challenge leans on
+function POR.MamaMegaGideonFinisher(_, itemId, rng, player)
+    for _, entity in ipairs(Isaac.FindByType(GREAT_GIDEON_TYPE, 0)) do
+        local npc = entity:ToNPC()
+        if npc and gideonWavesDone(npc) then
+            reskinGideon(npc)
+            dealFinishingBlow(npc, player)
+        end
+    end
+end
+
+-- True for a giga bomb, matching the test custom_secret_door.lua already uses for its one blast breaks
+local function isGigaBomb(bomb)
+    return bomb.Variant == BombVariant.BOMB_GIGA or bomb:HasTearFlags(TearFlags.TEAR_GIGA_BOMB)
+end
+
+-- A giga bomb finishes Gideon the same way Mama Mega does, so both shortcuts land on the same ending
+function POR.GigaBombGideonFinisher(_, entity, amount, flags, source, countdown)
+    local npc = entity:ToNPC()
+    if not npc or npc.Type ~= GREAT_GIDEON_TYPE or not gideonWavesDone(npc) then return end
+
+    local bomb = source and source.Entity and source.Entity:ToBomb()
+    if not bomb or not isGigaBomb(bomb) then return end
+
+    local player = bomb.SpawnerEntity and bomb.SpawnerEntity:ToPlayer() or Isaac.GetPlayer()
+    reskinGideon(npc)
+    dealFinishingBlow(npc, player)
 end
 
 -- Swaps Book of Ezra for Book of Nehemiah once Tainted Nehemiah picks up Birthright
@@ -186,7 +243,7 @@ function POR:GetAimDirection(player)
 		end
 	end
 
-	if player:HasCollectible(CollectibleType.COLLECTIBLE_MARKED) then
+	if player:HasCollectible(CollectibleType.COLLECTIBLE_MARKED) and POR.TryGetMarkedTargetAimVector then -- helper was never ported from Epiphany; guarded so Marked cannot crash this
 		local targetAimVector = POR:TryGetMarkedTargetAimVector(player)
 		if targetAimVector then
 			aimVector = targetAimVector
@@ -211,11 +268,11 @@ end
 ---Returns true if the player aim direction vector length is greater than 0
 function POR:IsShooting(player)
 
-	if Isaac.GetPlayer():HasCollectible(Isaac.GetItemIdByName("COLLECTIBLE_KIDNEY_STONE")) then
+	if player:HasCollectible(CollectibleType.COLLECTIBLE_KIDNEY_STONE) then
 		return true
 	end
 
-	if POR:GetAimDirection(player):Length() == nil then return else return POR:GetAimDirection(player):Length() > 1e-3 end
+	return POR:GetAimDirection(player):Length() > 1e-3
 end
 
 
@@ -260,11 +317,12 @@ function POR:FindFreeRockPosition(pos)
 		end
 	end
 
-	POR:ForEachPlayer(function(player)
-		if player.Position:Distance(newPos) < 20 then
-			return room:FindFreePickupSpawnPosition(pos, 40) -- try again
-		end
+	local blockedByPlayer = POR:ForEachPlayer(function(player)
+		return player.Position:Distance(newPos) < 20
 	end)
+	if blockedByPlayer then
+		return room:FindFreePickupSpawnPosition(pos, 40) -- try again
+	end
 
 	return newPos
 end
@@ -300,7 +358,7 @@ function POR:DropRocks(player, position, tag)
 	if rocksToSpawn == 0 then
 		local spawnedRocks = 0
 		local rocks = POR.ROCKTABLE:FindAllBoulders()
-		POR_Incrementor.inverseiforeach(rocks, function(rock)
+		POR.Incrementor.inverseiforeach(rocks, function(rock)
 			if spawnedRocks == 1 then return end
 
 			POR.ROCKTABLE:UnregisterPersistence(rock)

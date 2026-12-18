@@ -1,4 +1,4 @@
--- Manually swaps in unlocked custom cards on vanilla Tarot/Reverse Tarot/Suit/Special/Rune rolls, since custom cards no longer declare a pocketitems.xml "type".
+-- Swaps unlocked custom cards into fresh vanilla card rolls
 
 local CARD_POOL = {}
 POR.CardPool = CARD_POOL
@@ -16,8 +16,8 @@ local RUNE_MIN, RUNE_MAX                   = 32, 41  -- RUNE_HAGALAZ .. RUNE_BLA
 local SPECIAL_MIN, SPECIAL_MAX             = 42, 54  -- CARD_CHAOS .. CARD_ERA_WALK
 local REVERSE_TAROT_MIN, REVERSE_TAROT_MAX = 56, 77  -- CARD_REVERSE_FOOL .. CARD_REVERSE_WORLD
 
--- Looked up directly (not via the local in runes.lua) so this file has no load-order dependency on it
-local SOUL_OF_NEHEMIAH_ID = Isaac.GetCardIdByName("SoulOfNehemiah")
+-- From POR.Cards (sharedscripts/ids.lua), so this file has no load-order dependency on runes.lua
+local SOUL_OF_NEHEMIAH_ID = POR.Cards.SOUL_OF_NEHEMIAH
 
 -- Custom cards eligible for the Tarot/Reverse Tarot swap (King of Clubs and Disgraceful Charity are excluded -- they use the dedicated pools below)
 local ALL_CARD_IDS = {}
@@ -99,7 +99,7 @@ local function isCardUnlocked(id)
 end
 
 -- Picks a random currently-unlocked candidate from `candidates`, or nil if every candidate is locked
-local function pickUnlockedCandidate(candidates)
+local function pickUnlockedCandidate(candidates, rng)
     local pool = {}
     for _, id in ipairs(candidates) do
         if isCardUnlocked(id) then
@@ -107,34 +107,29 @@ local function pickUnlockedCandidate(candidates)
         end
     end
     if #pool == 0 then return nil end
-    return pool[math.random(#pool)]
+    return pool[rng:RandomInt(#pool) + 1]
 end
 
--- Rolls a chance to swap in a random unlocked custom card matching the category of the vanilla pickup
-function CARD_POOL.OnPickupSelection(_, pickup, variant, subType)
-    if variant ~= PickupVariant.PICKUP_TAROTCARD then return end
-
+-- Rolls a chance to swap a freshly rolled vanilla card for a random unlocked custom card of the same category
+function CARD_POOL.OnGetCard(_, rng, card)
     local chance, candidates
-    if subType >= TAROT_MIN and subType <= TAROT_MAX then
+    if card >= TAROT_MIN and card <= TAROT_MAX then
         chance, candidates = TAROT_CHANCE, ALL_CARD_IDS
-    elseif subType >= REVERSE_TAROT_MIN and subType <= REVERSE_TAROT_MAX then
+    elseif card >= REVERSE_TAROT_MIN and card <= REVERSE_TAROT_MAX then
         chance, candidates = REVERSE_TAROT_CHANCE, ALL_CARD_IDS
-    elseif subType >= SUIT_MIN and subType <= SUIT_MAX then
+    elseif card >= SUIT_MIN and card <= SUIT_MAX then
         chance, candidates = SUIT_CHANCE, SUIT_CARD_IDS
-    elseif subType >= SPECIAL_MIN and subType <= SPECIAL_MAX then
+    elseif card >= SPECIAL_MIN and card <= SPECIAL_MAX then
         chance, candidates = SPECIAL_CHANCE, SPECIAL_CARD_IDS
-    elseif subType >= RUNE_MIN and subType <= RUNE_MAX then
+    elseif card >= RUNE_MIN and card <= RUNE_MAX then
         chance, candidates = RUNE_CHANCE, RUNE_CARD_IDS
     else
         return
     end
 
-    if #candidates == 0 or math.random() >= chance then return end
+    if #candidates == 0 or rng:RandomFloat() >= chance then return end
 
-    local replacement = pickUnlockedCandidate(candidates)
-    if not replacement then return end
-
-    return { variant, replacement }
+    return pickUnlockedCandidate(candidates, rng)
 end
 
 return CARD_POOL

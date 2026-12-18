@@ -1,6 +1,4 @@
-local game = Game()
-
-DUMBLUCK_TRINKET_ID = Isaac.GetTrinketIdByName("Windflower")
+local DUMBLUCK_TRINKET_ID = POR.Trinkets.WINDFLOWER
 
 local STANDSTILL_FRAMES = 150
 local MOVE_THRESHOLD = 0.15

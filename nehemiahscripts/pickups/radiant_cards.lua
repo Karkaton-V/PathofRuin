@@ -1,40 +1,127 @@
-local game = Game()
+local game = POR.game
 
 local RADIANT_CARDS = {}
 POR.RadiantCards = RADIANT_CARDS
 
 -- Card ids, looked up by the "hud" attribute in pocketitems.xml
-RADIANT_CARDS.FOOL_ID       = Isaac.GetCardIdByName("FFool")
-RADIANT_CARDS.MAGICIAN_ID   = Isaac.GetCardIdByName("FMagician")
-RADIANT_CARDS.PRIESTESS_ID  = Isaac.GetCardIdByName("FHighPriestess")
-RADIANT_CARDS.EMPRESS_ID    = Isaac.GetCardIdByName("FEmpress")
-RADIANT_CARDS.EMPEROR_ID    = Isaac.GetCardIdByName("FEmperor")
-RADIANT_CARDS.HIEROPHANT_ID = Isaac.GetCardIdByName("FHierophant")
-RADIANT_CARDS.LOVERS_ID     = Isaac.GetCardIdByName("FLovers")
-RADIANT_CARDS.CHARIOT_ID    = Isaac.GetCardIdByName("FChariot")
-RADIANT_CARDS.JUSTICE_ID    = Isaac.GetCardIdByName("FJustice")
-RADIANT_CARDS.HERMIT_ID     = Isaac.GetCardIdByName("FHermit")
-RADIANT_CARDS.FORTUNE_ID    = Isaac.GetCardIdByName("FWheelOfFortune")
-RADIANT_CARDS.STRENGTH_ID   = Isaac.GetCardIdByName("FStrength")
-RADIANT_CARDS.HANGED_ID     = Isaac.GetCardIdByName("FHangedMan")
-RADIANT_CARDS.DEATH_ID      = Isaac.GetCardIdByName("FDeath")
-RADIANT_CARDS.TEMPERANCE_ID = Isaac.GetCardIdByName("FTemperance")
-RADIANT_CARDS.DEVIL_ID      = Isaac.GetCardIdByName("FDevil")
-RADIANT_CARDS.TOWER_ID      = Isaac.GetCardIdByName("FTower")
-RADIANT_CARDS.STAR_ID       = Isaac.GetCardIdByName("FStar")
-RADIANT_CARDS.MOON_ID       = Isaac.GetCardIdByName("FMoon")
-RADIANT_CARDS.SUN_ID        = Isaac.GetCardIdByName("FSun")
-RADIANT_CARDS.JUDGEMENT_ID  = Isaac.GetCardIdByName("FJudgement")
-RADIANT_CARDS.WORLD_ID      = Isaac.GetCardIdByName("FWorld")
+RADIANT_CARDS.FOOL_ID       = POR.Cards.RADIANT_FOOL
+RADIANT_CARDS.MAGICIAN_ID   = POR.Cards.RADIANT_MAGICIAN
+RADIANT_CARDS.PRIESTESS_ID  = POR.Cards.RADIANT_HIGH_PRIESTESS
+RADIANT_CARDS.EMPRESS_ID    = POR.Cards.RADIANT_EMPRESS
+RADIANT_CARDS.EMPEROR_ID    = POR.Cards.RADIANT_EMPEROR
+RADIANT_CARDS.HIEROPHANT_ID = POR.Cards.RADIANT_HIEROPHANT
+RADIANT_CARDS.LOVERS_ID     = POR.Cards.RADIANT_LOVERS
+RADIANT_CARDS.CHARIOT_ID    = POR.Cards.RADIANT_CHARIOT
+RADIANT_CARDS.JUSTICE_ID    = POR.Cards.RADIANT_JUSTICE
+RADIANT_CARDS.HERMIT_ID     = POR.Cards.RADIANT_HERMIT
+RADIANT_CARDS.FORTUNE_ID    = POR.Cards.RADIANT_WHEEL_OF_FORTUNE
+RADIANT_CARDS.STRENGTH_ID   = POR.Cards.RADIANT_STRENGTH
+RADIANT_CARDS.HANGED_ID     = POR.Cards.RADIANT_HANGED_MAN
+RADIANT_CARDS.DEATH_ID      = POR.Cards.RADIANT_DEATH
+RADIANT_CARDS.TEMPERANCE_ID = POR.Cards.RADIANT_TEMPERANCE
+RADIANT_CARDS.DEVIL_ID      = POR.Cards.RADIANT_DEVIL
+RADIANT_CARDS.TOWER_ID      = POR.Cards.RADIANT_TOWER
+RADIANT_CARDS.STAR_ID       = POR.Cards.RADIANT_STAR
+RADIANT_CARDS.MOON_ID       = POR.Cards.RADIANT_MOON
+RADIANT_CARDS.SUN_ID        = POR.Cards.RADIANT_SUN
+RADIANT_CARDS.JUDGEMENT_ID  = POR.Cards.RADIANT_JUDGEMENT
+RADIANT_CARDS.WORLD_ID      = POR.Cards.RADIANT_WORLD
 
--- Re-applies the HUD icon for each card from ui_cardfronts.anm2, in case the native hud= link desyncs
-local function SetCardFront(cardId, animName)
+--#region Custom card pickups, shared by every custom card (other_cards.lua and runes.lua load after this file and use these)
+
+-- Re-applies the HUD icon for a card from ui_cardfronts.anm2, in case the native hud= link desyncs
+function POR.SetCardFront(cardId, animName)
     if not cardId or cardId == 0 then return end
     local cardConfig = Isaac.GetItemConfig():GetCard(cardId)
     if not cardConfig or not cardConfig.ModdedCardFront then return end
     cardConfig.ModdedCardFront:Load("gfx/ui_cardfronts.anm2", true)
     cardConfig.ModdedCardFront:Play(animName, true)
 end
+
+-- Card id -> world-pickup anm2; custom cards have no entities2.xml entries, so the sprite is set by hand
+local CARD_PICKUP_ANM2 = {}
+
+function POR.RegisterCardPickupSprite(cardId, anm2)
+    if cardId and cardId ~= 0 then CARD_PICKUP_ANM2[cardId] = anm2 end
+end
+
+-- Loads the sprite and restores collision physics manually, since dynamically-assigned CardType ids never match an entities2.xml entry and would otherwise get zeroed walk-through collision
+local function initCardPickup(pickup, anm2)
+    pickup:GetSprite():Load(anm2, true)
+    pickup:GetSprite():Play("Appear", true)
+
+    pickup.EntityCollisionClass = EntityCollisionClass.ENTCOLL_ALL
+    pickup.GridCollisionClass = EntityGridCollisionClass.GRIDCOLL_GROUND
+    pickup:SetSize(12, pickup.SizeMulti, 24)
+    pickup.Friction = 1
+    pickup.Mass = 3
+
+    pickup:GetData().POR_CardInitialized = true
+end
+
+function POR.CardPickupInit(_, pickup)
+    local anm2 = CARD_PICKUP_ANM2[pickup.SubType]
+    if anm2 then initCardPickup(pickup, anm2) end
+end
+
+-- Falls back to initializing here too (SubType isn't always set yet on MC_POST_PICKUP_INIT), then handles Appear -> looping Idle
+function POR.CardPickupUpdate(_, pickup)
+    local anm2 = CARD_PICKUP_ANM2[pickup.SubType]
+    if not anm2 then return end
+
+    if not pickup:GetData().POR_CardInitialized then
+        initCardPickup(pickup, anm2)
+        return
+    end
+
+    local sprite = pickup:GetSprite()
+    if sprite:IsPlaying("Appear") and sprite:IsFinished("Appear") then
+        sprite:Play("Idle", true)
+    end
+end
+
+-- Plays the Collect flourish the moment the player touches the card
+function POR.CardPickupCollide(_, pickup, collider)
+    if not CARD_PICKUP_ANM2[pickup.SubType] then return end
+    if not collider:ToPlayer() then return end
+    if pickup:GetData().POR_CardCollectAnimPlayed then return end
+
+    pickup:GetData().POR_CardCollectAnimPlayed = true
+    pickup:GetSprite():Play("Collect", true)
+end
+
+-- Custom announcer lines, played the way the game plays its own card and rune announcers; a card listed here should have no announcer= in pocketitems.xml
+local CARD_ANNOUNCERS = {
+    [POR.Cards.RADIANT_SUN]      = POR.Sounds.ANNOUNCER_THE_SUN,
+    [POR.Cards.KING_OF_CLUBS]    = POR.Sounds.ANNOUNCER_KING_OF_CLUBS,
+    [POR.Cards.JACK_OF_DIAMONDS] = POR.Sounds.ANNOUNCER_JACK_OF_DIAMONDS,
+    [POR.Cards.SOUL_OF_NEHEMIAH] = POR.Sounds.ANNOUNCER_SOUL_OF_NEHEMIAH,
+}
+local ANNOUNCER_DELAY_FRAMES = 30 -- ~1 second after use, roughly where the game's own announcer speaks; tune to taste
+local ANNOUNCER_RANDOM_CHANCE = 0.5 -- how often the line plays when the Announcer Voice option is set to Random
+
+-- Follows the Announcer Voice option (Random / Off / Always) and skips silent uses such as USE_NOANNOUNCER
+local function shouldAnnounce(useFlags)
+    if useFlags and useFlags & UseFlag.USE_NOANNOUNCER ~= 0 then return false end
+
+    local mode = Options.AnnouncerVoiceMode
+    if mode == 1 then return false end -- Off
+    if mode == 2 then return true end -- Always
+    return math.random() < ANNOUNCER_RANDOM_CHANCE -- Random
+end
+
+function POR.PlayCardAnnouncer(_, card, player, useFlags)
+    local sound = CARD_ANNOUNCERS[card]
+    if not sound or sound <= 0 or not shouldAnnounce(useFlags) then return end
+
+    POR.scrum_master_schedule.Schedule(ANNOUNCER_DELAY_FRAMES, function()
+        SFXManager():Play(sound)
+    end)
+end
+
+--#endregion
+
+local SetCardFront = POR.SetCardFront
 
 SetCardFront(RADIANT_CARDS.FOOL_ID, "FFool")
 SetCardFront(RADIANT_CARDS.MAGICIAN_ID, "FMagician")
@@ -66,6 +153,20 @@ local JUSTICE_PICKUPS = {
     { PickupVariant.PICKUP_HEART, HeartSubType.HEART_DOUBLEPACK },
 }
 
+-- Temporary-item flags are mirrored into the run save, since GetData() is wiped by exit-and-continue and the granted items would otherwise never be taken back
+local function setTempFlag(player, key, value)
+    player:GetData()[key] = value or nil
+    local save = POR:RunSave(player)
+    if save then save[key] = value or nil end
+end
+
+-- True if the flag is set in either place, so a continued run still clears items granted before it was saved
+local function hasTempFlag(player, key)
+    if player:GetData()[key] then return true end
+    local save = POR:RunSave(player)
+    return save ~= nil and save[key] == true
+end
+
 local TELEPORT_PRIORITY = {
     RoomType.ROOM_MINIBOSS,  -- Boss Challenge Room
     RoomType.ROOM_CHALLENGE, -- Challenge Room
@@ -78,8 +179,7 @@ function RADIANT_CARDS:Fool(player)
     player:UseActiveItem(CollectibleType.COLLECTIBLE_FORGET_ME_NOW, UseFlag.USE_NOANNOUNCER | UseFlag.USE_NOANIM | UseFlag.USE_OWNED)
 
     local level = game:GetLevel()
-    local labyrinthBit = 1 << (Isaac.GetCurseIdByName("Curse of the Labyrinth") - 1)
-    level:RemoveCurses(level:GetCurses() & ~labyrinthBit)
+    level:RemoveCurses(level:GetCurses() & ~LevelCurse.CURSE_OF_LABYRINTH)
 end
 
 local MAGICIAN_CACHE_FLAGS = CacheFlag.CACHE_RANGE | CacheFlag.CACHE_FIREDELAY
@@ -87,7 +187,7 @@ local MAGICIAN_CACHE_FLAGS = CacheFlag.CACHE_RANGE | CacheFlag.CACHE_FIREDELAY
 -- Gives Continuum, doubles range, and triples tears; all removed on room/floor change
 function RADIANT_CARDS:Magician(player)
     player:AddCollectible(CollectibleType.COLLECTIBLE_CONTINUUM, 0, false)
-    player:GetData().POR_MagicianActive = true
+    setTempFlag(player, "POR_MagicianActive", true)
     player:AddCacheFlags(MAGICIAN_CACHE_FLAGS, true)
     player:EvaluateItems()
 end
@@ -105,9 +205,8 @@ end
 
 -- Clears the Magician Continuum, range, and tears bonus
 function RADIANT_CARDS.ClearMagician(player)
-    local pData = player:GetData()
-    if pData.POR_MagicianActive then
-        pData.POR_MagicianActive = false
+    if hasTempFlag(player, "POR_MagicianActive") then
+        setTempFlag(player, "POR_MagicianActive", false)
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_CONTINUUM)
         player:AddCacheFlags(MAGICIAN_CACHE_FLAGS, true)
         player:EvaluateItems()
@@ -128,14 +227,13 @@ end
 -- Gives Abaddon, removed on room/floor change
 function RADIANT_CARDS:Empress(player)
     player:AddCollectible(CollectibleType.COLLECTIBLE_ABADDON, 0, false)
-    player:GetData().POR_EmpressActive = true
+    setTempFlag(player, "POR_EmpressActive", true)
 end
 
 -- Clears the Empress Abaddon
 function RADIANT_CARDS.ClearEmpress(player)
-    local pData = player:GetData()
-    if pData.POR_EmpressActive then
-        pData.POR_EmpressActive = false
+    if hasTempFlag(player, "POR_EmpressActive") then
+        setTempFlag(player, "POR_EmpressActive", false)
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_ABADDON)
     end
 end
@@ -182,7 +280,7 @@ function RADIANT_CARDS:Chariot(player)
     player:AddCollectible(CollectibleType.COLLECTIBLE_LEO, 0, false)
     player:AddCollectible(CollectibleType.COLLECTIBLE_MARS, 0, false)
     player:TryRemoveCollectibleCostume(CollectibleType.COLLECTIBLE_LEO, false)
-    pData.POR_ChariotActive = true
+    setTempFlag(player, "POR_ChariotActive", true)
 end
 
 -- Defensively keeps the Leo costume suppressed and the size increase reverted each tick, in case either reapplies unprompted
@@ -198,10 +296,9 @@ end
 
 -- Clears the Chariot Leo and Mars
 function RADIANT_CARDS.ClearChariot(player)
-    local pData = player:GetData()
-    if pData.POR_ChariotActive then
-        pData.POR_ChariotActive = false
-        pData.POR_ChariotBaseScale = nil
+    if hasTempFlag(player, "POR_ChariotActive") then
+        setTempFlag(player, "POR_ChariotActive", false)
+        player:GetData().POR_ChariotBaseScale = nil
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_LEO)
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_MARS)
     end
@@ -245,14 +342,13 @@ end
 function RADIANT_CARDS:Death(player)
     player:AddCollectible(CollectibleType.COLLECTIBLE_DEATHS_LIST, 0, false)
     player:AddCollectible(CollectibleType.COLLECTIBLE_DEATHS_TOUCH, 0, false)
-    player:GetData().POR_DeathActive = true
+    setTempFlag(player, "POR_DeathActive", true)
 end
 
 -- Clears Death's List and Death's Touch
 function RADIANT_CARDS.ClearDeath(player)
-    local pData = player:GetData()
-    if pData.POR_DeathActive then
-        pData.POR_DeathActive = false
+    if hasTempFlag(player, "POR_DeathActive") then
+        setTempFlag(player, "POR_DeathActive", false)
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_DEATHS_LIST)
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_DEATHS_TOUCH)
     end
@@ -316,20 +412,16 @@ function RADIANT_CARDS:Sun(player)
         end
     end
 
-    local curses = level:GetCurses()
-    local lostBit = 1 << (Isaac.GetCurseIdByName("Curse of the Lost") - 1)
-    local blindBit = 1 << (Isaac.GetCurseIdByName("Curse of the Blind") - 1)
-    level:RemoveCurses(curses & (lostBit | blindBit))
+    level:RemoveCurses(level:GetCurses() & (LevelCurse.CURSE_OF_THE_LOST | LevelCurse.CURSE_OF_BLIND))
 
     player:AddCollectible(CollectibleType.COLLECTIBLE_STAR_OF_BETHLEHEM, 0, false)
-    player:GetData().POR_SunActive = true
+    setTempFlag(player, "POR_SunActive", true)
 end
 
 -- Clears Star of Bethlehem at the start of the next level
 function RADIANT_CARDS.ClearSun(player)
-    local pData = player:GetData()
-    if pData.POR_SunActive then
-        pData.POR_SunActive = false
+    if hasTempFlag(player, "POR_SunActive") then
+        setTempFlag(player, "POR_SunActive", false)
         player:RemoveCollectible(CollectibleType.COLLECTIBLE_STAR_OF_BETHLEHEM)
     end
 end
@@ -402,8 +494,6 @@ function RADIANT_CARDS.ClearRoomBuffs(player)
     RADIANT_CARDS.ClearDeath(player)
 end
 
--- the card entries in entities2.xml are disabled, so the world-pickup sprite is set manually here instead.
-local IS_RADIANT_CARD = {}
 for _, id in ipairs({
     RADIANT_CARDS.FOOL_ID, RADIANT_CARDS.MAGICIAN_ID, RADIANT_CARDS.PRIESTESS_ID, RADIANT_CARDS.EMPRESS_ID,
     RADIANT_CARDS.EMPEROR_ID, RADIANT_CARDS.HIEROPHANT_ID, RADIANT_CARDS.LOVERS_ID, RADIANT_CARDS.CHARIOT_ID,
@@ -412,52 +502,7 @@ for _, id in ipairs({
     RADIANT_CARDS.TOWER_ID, RADIANT_CARDS.STAR_ID, RADIANT_CARDS.MOON_ID, RADIANT_CARDS.SUN_ID,
     RADIANT_CARDS.JUDGEMENT_ID, RADIANT_CARDS.WORLD_ID,
 }) do
-    IS_RADIANT_CARD[id] = true
-end
-
--- Loads the sprite and restores collision physics manually, since dynamically-assigned CardType ids never match an entities2.xml entry and would otherwise get zeroed walk-through collision
-local function InitCardPickup(pickup)
-    pickup:GetSprite():Load("gfx/radiant_cards.anm2", true)
-    pickup:GetSprite():Play("Appear", true)
-
-    pickup.EntityCollisionClass = EntityCollisionClass.ENTCOLL_ALL
-    pickup.GridCollisionClass = EntityGridCollisionClass.GRIDCOLL_GROUND
-    pickup:SetSize(12, pickup.SizeMulti, 24)
-    pickup.Friction = 1
-    pickup.Mass = 3
-
-    pickup:GetData().POR_CardInitialized = true
-end
-
-function RADIANT_CARDS.FixPickupSprite(_, pickup)
-    if IS_RADIANT_CARD[pickup.SubType] then
-        InitCardPickup(pickup)
-    end
-end
-
--- Falls back to initializing here too (SubType isn't always set yet on MC_POST_PICKUP_INIT), then handles Appear -> looping Idle
-function RADIANT_CARDS.OnPickupUpdate(_, pickup)
-    if not IS_RADIANT_CARD[pickup.SubType] then return end
-
-    if not pickup:GetData().POR_CardInitialized then
-        InitCardPickup(pickup)
-        return
-    end
-
-    local sprite = pickup:GetSprite()
-    if sprite:IsPlaying("Appear") and sprite:IsFinished("Appear") then
-        sprite:Play("Idle", true)
-    end
-end
-
--- Plays the Collect flourish the moment the player touches the card
-function RADIANT_CARDS.OnPickupCollide(_, pickup, collider)
-    if not IS_RADIANT_CARD[pickup.SubType] then return end
-    if not collider:ToPlayer() then return end
-    if pickup:GetData().POR_CardCollectAnimPlayed then return end
-
-    pickup:GetData().POR_CardCollectAnimPlayed = true
-    pickup:GetSprite():Play("Collect", true)
+    POR.RegisterCardPickupSprite(id, "gfx/radiant_cards.anm2")
 end
 
 function RADIANT_CARDS.OnUseCard(_, card, player)

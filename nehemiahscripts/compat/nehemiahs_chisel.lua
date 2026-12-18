@@ -5,23 +5,13 @@ local game = POR.game
 local CHISEL = {}
 POR.NehemiahsChisel = CHISEL
 
-NEHEMIAHSCHISEL_ITEM_ID = Isaac.GetItemIdByName("Nehemiah's Chisel") -- item id of Nehemiah's Chisel
+local NEHEMIAHSCHISEL_ITEM_ID = POR.Items.NEHEMIAHS_CHISEL -- item id of Nehemiah's Chisel
 
 local CHISEL_ANM2 = "gfx/nehemiahs_chisel.anm2"
 local ROCK_DROP_CHANCE = 0.10 -- plus 1% per point of luck
 local ROCK_DROP_LUCK_STEP = 0.01
 
 local chiselOwner = nil -- the player holding the chisel weapon, cleared when the effect ends
-
-local DEBUG = true -- TEMPORARY: traces the weapon handoff for the chisel to log.txt, set false or strip once it works
-local debugFrame = 0 -- throttles the per frame trace so the log stays readable
-
--- Writes one traced line to log.txt and the debug console at once
-local function log(text)
-    if not DEBUG then return end
-    Isaac.DebugString("[POR CHISEL] " .. text)
-    print("[POR CHISEL] " .. text)
-end
 
 -- Pickups a shattered rock can cough up, deliberately holding no collectibles or chests
 local ROCK_DROP_TABLE = {
@@ -39,21 +29,9 @@ local ROCK_DROP_TABLE = {
 
 -- Registers the chisel as the tainted counterpart to the hammer, which the API for that mod asks to be done once a run is underway
 function CHISEL.OnGameStarted()
-    log("game started, TaintedTreasure=" .. tostring(TaintedTreasure ~= nil)
-        .. " chiselId=" .. tostring(NEHEMIAHSCHISEL_ITEM_ID)
-        .. " hammerId=" .. tostring(NEHEMIAHSHAMMER_ITEM_ID)
-        .. " WEAPON_KNIFE=" .. tostring(WeaponType and WeaponType.WEAPON_KNIFE))
+    if not TaintedTreasure or not TaintedTreasure.AddTaintedTreasure then return end
 
-    if not TaintedTreasure then
-        log("TaintedTreasure global absent, chisel stays inert")
-        return
-    end
-    if not TaintedTreasure.AddTaintedTreasure then
-        log("AddTaintedTreasure missing on the TaintedTreasure global")
-        return
-    end
-    TaintedTreasure:AddTaintedTreasure(NEHEMIAHSHAMMER_ITEM_ID, NEHEMIAHSCHISEL_ITEM_ID)
-    log("registered counterpart hammer=" .. tostring(NEHEMIAHSHAMMER_ITEM_ID) .. " chisel=" .. tostring(NEHEMIAHSCHISEL_ITEM_ID))
+    TaintedTreasure:AddTaintedTreasure(POR.Items.NEHEMIAHS_HAMMER, NEHEMIAHSCHISEL_ITEM_ID)
 end
 
 -- Hands the player the knife and keeps it until the room changes
@@ -61,12 +39,9 @@ function POR:NehemiahsChiselUse(item, rng, player)
     if not TaintedTreasure then return end
 
     chiselOwner = player
-    debugFrame = 0
 
     player:AddCacheFlags(CacheFlag.CACHE_WEAPON, true)
     player:EvaluateItems()
-
-    log("used by playerType=" .. tostring(player:GetPlayerType()))
 
     return { Discharge = true, Remove = false, ShowAnim = true }
 end
@@ -75,8 +50,7 @@ end
 function CHISEL.OnEvaluateCache(_, player)
     if not chiselOwner or player:GetPlayerIndex() ~= chiselOwner:GetPlayerIndex() then return end
 
-    local ok, err = pcall(player.EnableWeaponType, player, WeaponType.WEAPON_KNIFE, true)
-    log("EnableWeaponType(KNIFE) ok=" .. tostring(ok) .. (ok and "" or (" err=" .. tostring(err))))
+    pcall(player.EnableWeaponType, player, WeaponType.WEAPON_KNIFE, true)
 end
 
 -- Resolves the player a knife belongs to, following the parent chain the way the Broken Bottle in Tainted Treasure does so familiar and multi shot knives are covered
@@ -152,19 +126,12 @@ function CHISEL.OnKnifeUpdate(_, knife)
         if not owner or owner:GetPlayerIndex() ~= player:GetPlayerIndex() then return end
 
         data.POR_ChiselKnife = true
-        debugFrame = 0
-        log("claimed knife " .. knife.Type .. "." .. knife.Variant .. " parent=" .. tostring(knife.Parent and knife.Parent.Type))
     end
 
     if not player or not player:Exists() then return end
 
     skinChisel(knife)
     shatterRocks(player, knife)
-
-    debugFrame = debugFrame + 1
-    if DEBUG and debugFrame % 60 == 1 then
-        log("knife active, sheet=" .. tostring(knife:GetSprite():GetFilename()))
-    end
 end
 
 -- Drops the knife when the room changes, so the chisel lasts a room rather than the whole run

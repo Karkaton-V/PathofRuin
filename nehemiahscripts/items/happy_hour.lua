@@ -1,6 +1,4 @@
-local game = Game()
-
-HAPPYHOUR_ITEM_ID = Isaac.GetItemIdByName("Happy Hour") -- item id of Happy Hour
+local HAPPYHOUR_ITEM_ID = POR.Items.HAPPY_HOUR -- item id of Happy Hour
 
 local WORM_TRINKETS = {
     TrinketType.TRINKET_PULSE_WORM,
@@ -43,7 +41,7 @@ local STAT_MULT = 1.1 -- 10% all stats
 local STAT_CACHE_FLAGS = CacheFlag.CACHE_DAMAGE | CacheFlag.CACHE_FIREDELAY | CacheFlag.CACHE_SPEED
     | CacheFlag.CACHE_RANGE | CacheFlag.CACHE_SHOTSPEED | CacheFlag.CACHE_LUCK | CacheFlag.CACHE_TEARFLAG
 
--- Grants a 10% all-stats boost and the effect of a random worm trinket, both lasting only the current room
+-- Plays a gulp and grants a 10% all-stats boost and the effect of a random worm trinket, both lasting only the current room
 function POR:HappyHourUse(_, rng, player)
     local pData = player:GetData()
     pData.POR_HappyHourActive = true
@@ -51,6 +49,7 @@ function POR:HappyHourUse(_, rng, player)
 
     player:AddCacheFlags(STAT_CACHE_FLAGS, true)
     player:EvaluateItems()
+    SFXManager():Play(SoundEffect.SOUND_VAMP_GULP)
 
     return true
 end

@@ -1,4 +1,4 @@
-OLDBRICK_ITEM_ID = Isaac.GetItemIdByName("Old Brick") -- item id of Old Brick
+local OLDBRICK_ITEM_ID = POR.Items.OLD_BRICK -- item id of Old Brick
 
 local RANGE_DOWN = 1.5 -- range stat down; *10 matches the TearRange scaling convention used elsewhere
 local PROC_CHANCE = 0.15

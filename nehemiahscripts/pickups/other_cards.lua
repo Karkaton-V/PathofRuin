@@ -1,25 +1,18 @@
-local game = Game()
+local game = POR.game
 
 local OTHER_CARDS = {}
 POR.OtherCards = OTHER_CARDS
 
 -- Card ids, looked up by the "hud" attribute in pocketitems.xml
-OTHER_CARDS.MISPRINTED_HIEROPHANT_ID = Isaac.GetCardIdByName("MPHierophant")
-OTHER_CARDS.MISPRINTED_JUSTICE_ID    = Isaac.GetCardIdByName("MPJustice")
-OTHER_CARDS.SUICIDE_KING_ID          = Isaac.GetCardIdByName("SRSuicideKing")
-OTHER_CARDS.KING_OF_CLUBS_ID         = Isaac.GetCardIdByName("SRKingofClubs")
-OTHER_CARDS.JACK_OF_DIAMONDS_ID      = Isaac.GetCardIdByName("SRJackofDiamonds")
-OTHER_CARDS.GRACEFUL_CHARITY_ID      = Isaac.GetCardIdByName("GracefulCharity")
-OTHER_CARDS.DISGRACEFUL_CHARITY_ID   = Isaac.GetCardIdByName("DisgracefulCharity")
+OTHER_CARDS.MISPRINTED_HIEROPHANT_ID = POR.Cards.MISPRINTED_HIEROPHANT
+OTHER_CARDS.MISPRINTED_JUSTICE_ID    = POR.Cards.MISPRINTED_JUSTICE
+OTHER_CARDS.SUICIDE_KING_ID          = POR.Cards.SUICIDE_KING
+OTHER_CARDS.KING_OF_CLUBS_ID         = POR.Cards.KING_OF_CLUBS
+OTHER_CARDS.JACK_OF_DIAMONDS_ID      = POR.Cards.JACK_OF_DIAMONDS
+OTHER_CARDS.GRACEFUL_CHARITY_ID      = POR.Cards.GRACEFUL_CHARITY
+OTHER_CARDS.DISGRACEFUL_CHARITY_ID   = POR.Cards.DISGRACEFUL_CHARITY
 
--- Re-applies the HUD icon for each card from ui_cardfronts.anm2, in case the native hud= link desyncs
-local function SetCardFront(cardId, animName)
-    if not cardId or cardId == 0 then return end
-    local cardConfig = Isaac.GetItemConfig():GetCard(cardId)
-    if not cardConfig or not cardConfig.ModdedCardFront then return end
-    cardConfig.ModdedCardFront:Load("gfx/ui_cardfronts.anm2", true)
-    cardConfig.ModdedCardFront:Play(animName, true)
-end
+local SetCardFront = POR.SetCardFront -- defined in radiant_cards.lua, which loads first
 
 SetCardFront(OTHER_CARDS.MISPRINTED_HIEROPHANT_ID, "MPHierophant")
 SetCardFront(OTHER_CARDS.MISPRINTED_JUSTICE_ID, "MPJustice")
@@ -238,63 +231,15 @@ function OTHER_CARDS.UseCard(card, player)
     end
 end
 
--- the card entries in entities2.xml are disabled, so the world-pickup sprite is set manually here instead.
-local CARD_ANM2 = {}
+-- World-pickup art per card, handled by the shared card pickup callbacks in radiant_cards.lua
 for _, id in ipairs({ OTHER_CARDS.MISPRINTED_HIEROPHANT_ID, OTHER_CARDS.MISPRINTED_JUSTICE_ID }) do
-    CARD_ANM2[id] = "gfx/radiant_cards.anm2"
+    POR.RegisterCardPickupSprite(id, "gfx/radiant_cards.anm2")
 end
 for _, id in ipairs({ OTHER_CARDS.SUICIDE_KING_ID, OTHER_CARDS.KING_OF_CLUBS_ID, OTHER_CARDS.JACK_OF_DIAMONDS_ID }) do
-    CARD_ANM2[id] = "gfx/foil_cards.anm2"
+    POR.RegisterCardPickupSprite(id, "gfx/foil_cards.anm2")
 end
 for _, id in ipairs({ OTHER_CARDS.GRACEFUL_CHARITY_ID, OTHER_CARDS.DISGRACEFUL_CHARITY_ID }) do
-    CARD_ANM2[id] = "gfx/yugioh.anm2"
-end
-
--- Loads the sprite and restores collision physics manually, since dynamically-assigned CardType ids never match an entities2.xml entry
-local function InitCardPickup(pickup, anm2)
-    pickup:GetSprite():Load(anm2, true)
-    pickup:GetSprite():Play("Appear", true)
-
-    pickup.EntityCollisionClass = EntityCollisionClass.ENTCOLL_ALL
-    pickup.GridCollisionClass = EntityGridCollisionClass.GRIDCOLL_GROUND
-    pickup:SetSize(12, pickup.SizeMulti, 24)
-    pickup.Friction = 1
-    pickup.Mass = 3
-
-    pickup:GetData().POR_CardInitialized = true
-end
-
-function OTHER_CARDS.FixPickupSprite(_, pickup)
-    local anm2 = CARD_ANM2[pickup.SubType]
-    if anm2 then
-        InitCardPickup(pickup, anm2)
-    end
-end
-
--- Falls back to initializing here too (SubType isn't always set yet on MC_POST_PICKUP_INIT), then handles Appear -> looping Idle
-function OTHER_CARDS.OnPickupUpdate(_, pickup)
-    local anm2 = CARD_ANM2[pickup.SubType]
-    if not anm2 then return end
-
-    if not pickup:GetData().POR_CardInitialized then
-        InitCardPickup(pickup, anm2)
-        return
-    end
-
-    local sprite = pickup:GetSprite()
-    if sprite:IsPlaying("Appear") and sprite:IsFinished("Appear") then
-        sprite:Play("Idle", true)
-    end
-end
-
--- Plays the Collect flourish the moment the player touches the card
-function OTHER_CARDS.OnPickupCollide(_, pickup, collider)
-    if not CARD_ANM2[pickup.SubType] then return end
-    if not collider:ToPlayer() then return end
-    if pickup:GetData().POR_CardCollectAnimPlayed then return end
-
-    pickup:GetData().POR_CardCollectAnimPlayed = true
-    pickup:GetSprite():Play("Collect", true)
+    POR.RegisterCardPickupSprite(id, "gfx/yugioh.anm2")
 end
 
 --#region Callbacks

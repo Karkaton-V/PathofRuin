@@ -1,5 +1,5 @@
 ---@diagnostic disable: param-type-mismatch, inject-field
-local game = Game()
+local game = POR.game
 
 local FOREACHTABLE = {}
 

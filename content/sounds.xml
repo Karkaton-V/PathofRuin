@@ -1,8 +1,20 @@
 <sounds root="sfx/">
     <sound name="CreakyWall">
-        <sample weight="1" path="creaky_wall.mp3"/>
+        <sample weight="1" path="creaky_wall.wav"/>
     </sound>
     <sound name="CollapsingBasement">
         <sample weight="1" path="collapsing-basement.wav"/>
+    </sound>
+    <sound name="POR Announcer Jack of Diamonds">
+        <sample weight="1" path="announcer_jack_of_diamonds.wav"/>
+    </sound>
+    <sound name="POR Announcer King of Clubs">
+        <sample weight="1" path="announcer_king_of_clubs.wav"/>
+    </sound>
+    <sound name="POR Announcer Soul of Nehemiah">
+        <sample weight="1" path="announcer_soul_of_nehemiah.wav"/>
+    </sound>
+    <sound name="POR Announcer The Sun">
+        <sample weight="1" path="announcer_the_sun.wav"/>
     </sound>
 </sounds>

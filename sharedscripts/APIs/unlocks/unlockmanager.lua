@@ -2,8 +2,8 @@
 
 local game = POR.game
 
-local NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", false)
-local CONDEMNED_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
+local CONDEMNED_TYPE = POR.PlayerTypes.CONDEMNED
 
 -- Mark field each flag base reads; the two Greed bases carry their own Value because Greed mode has no hard variant, so the single Greed mark encodes Greed and Greedier instead of difficulty
 local FLAG_MARKS = {
@@ -97,30 +97,30 @@ end
 -- Item -> unlock requirement (AND of flags); locked items are pulled from the pool at the start of every run until every requirement is met
 POR.ItemUnlocks = {
     -- Nehemiah Unlocks; the _Hard suffix reads Nehemiah's own marks, earned on hard
-    [Isaac.GetItemIdByName("Happy Hour")]        = { Requires = { "Isaac_Hard" },      Achievement = "POR_HappyHour" },
-    [Isaac.GetItemIdByName("Golden Apple")]      = { Requires = { "Satan_Hard" },      Achievement = "POR_GoldenApple" },
-    [Isaac.GetItemIdByName("Holy Smokes!")]      = { Requires = { "BlueBaby_Hard" },   Achievement = "POR_HolySmokes" },
-    [Isaac.GetItemIdByName("Woolen Blanket")]    = { Requires = { "TheLamb_Hard" },    Achievement = "POR_WoolenBlanket" },
-    [Isaac.GetItemIdByName("Nehemiah's Hammer")] = { Requires = { "MegaSatan_Hard" },  Achievement = "POR_NehemiahsHammer" },
-    [Isaac.GetItemIdByName("The Memoir")]        = { Requires = { "Delirium_Hard" },   Achievement = "POR_Memoir" },
-    [Isaac.GetItemIdByName("Old Brick")]         = { Requires = { "Beast_Hard" },      Achievement = "POR_OldBrick" },
-    [Isaac.GetItemIdByName("Gold Brick")]        = { Requires = { "UltraGreed_Hard" }, Achievement = "POR_GoldBrick" },
-    [Isaac.GetItemIdByName("The Masons")]        = { Requires = { "Mom_Hard" },        Achievement = "POR_Masons" },
+    [POR.Items.HAPPY_HOUR]        = { Requires = { "Isaac_Hard" },      Achievement = "POR_HappyHour" },
+    [POR.Items.GOLDEN_APPLE]      = { Requires = { "Satan_Hard" },      Achievement = "POR_GoldenApple" },
+    [POR.Items.HOLY_SMOKES]      = { Requires = { "BlueBaby_Hard" },   Achievement = "POR_HolySmokes" },
+    [POR.Items.WOOLEN_BLANKET]    = { Requires = { "TheLamb_Hard" },    Achievement = "POR_WoolenBlanket" },
+    [POR.Items.NEHEMIAHS_HAMMER] = { Requires = { "MegaSatan_Hard" },  Achievement = "POR_NehemiahsHammer" },
+    [POR.Items.MEMOIR]        = { Requires = { "Delirium_Hard" },   Achievement = "POR_Memoir" },
+    [POR.Items.OLD_BRICK]         = { Requires = { "Beast_Hard" },      Achievement = "POR_OldBrick" },
+    [POR.Items.GOLD_BRICK]        = { Requires = { "UltraGreed_Hard" }, Achievement = "POR_GoldBrick" },
+    [POR.Items.MASONS]        = { Requires = { "Mom_Hard" },        Achievement = "POR_Masons" },
 
     -- Tainted Nehemiah Unlocks; the _Any suffix reads The Condemned's marks, also earned on hard
-    [Isaac.GetItemIdByName("Cursed Ring")] = { Requires = { "Isaac_Any", "BlueBaby_Any", "Satan_Any", "TheLamb_Any" }, Achievement = "POR_CursedRing" },
-    [Isaac.GetItemIdByName("Book of Ezra")] = { Requires = { "Delirium_Any" }, Achievement = "POR_BookEzra" },
+    [POR.Items.CURSED_RING] = { Requires = { "Isaac_Any", "BlueBaby_Any", "Satan_Any", "TheLamb_Any" }, Achievement = "POR_CursedRing" },
+    [POR.Items.BOOK_OF_EZRA] = { Requires = { "Delirium_Any" }, Achievement = "POR_BookEzra" },
     -- Pool gate only; the guaranteed start of run grant for Tainted Nehemiah bypasses the pool in nehemiah.lua
-    [Isaac.GetItemIdByName("Pistanthrophobia")] = { Requires = { "Beast_Any" }, Achievement = "POR_Piss" },
+    [POR.Items.PISTANTHROPHOBIA] = { Requires = { "Beast_Any" }, Achievement = "POR_Piss" },
 
     -- Challenge reward, gated on the achievement the challenge awards rather than on a mark, so no Achievement field grants it back
-    [Isaac.GetItemIdByName("Spike")] = { RequiresAchievement = "POR_Spike" },
+    [POR.Items.SPIKE] = { RequiresAchievement = "POR_Spike" },
 }
 
 POR.TrinketUnlocks = {
-    [Isaac.GetTrinketIdByName("Windflower")]      = { Requires = { "BossRush_Hard" }, Achievement = "POR_DumbLuck" },
-    [Isaac.GetTrinketIdByName("Oily Branch")]     = { Requires = { "Hush_Hard" },   Achievement = "POR_OilyBranch" },
-    [Isaac.GetTrinketIdByName("Butterfly Wings")] = { Requires = { "Mother_Hard" }, Achievement = "POR_ButterflyWings" },
+    [POR.Trinkets.WINDFLOWER]      = { Requires = { "BossRush_Hard" }, Achievement = "POR_DumbLuck" },
+    [POR.Trinkets.OILY_BRANCH]     = { Requires = { "Hush_Hard" },   Achievement = "POR_OilyBranch" },
+    [POR.Trinkets.BUTTERFLY_WINGS] = { Requires = { "Mother_Hard" }, Achievement = "POR_ButterflyWings" },
 }
 
 -- Grants every achievement whose requirement is already met, reading the same tables that gate the pools so the two can never disagree

@@ -1,7 +1,10 @@
-local game = Game()
-
-WOOLENBLANKET_ITEM_ID = Isaac.GetItemIdByName("Woolen Blanket") -- item id of Woolen Blanket
+local WOOLENBLANKET_ITEM_ID = POR.Items.WOOLEN_BLANKET -- item id of Woolen Blanket
 -- Costume is fully automatic: the <costume id="..." type="passive"> entry in costumes2.xml matches the <passive id="..."> entry in items.xml
+
+-- Where the once-per-floor flag lives: the run save, so quitting and continuing cannot refresh it, falling back to GetData before the save loads
+local function blanketState(player)
+    return POR:RunSave(player) or player:GetData()
+end
 
 -- Reduces the first hit each floor to exactly half a heart
 function POR.WoolenBlanketTakeDamage(_, entity, amount, damageFlags, source, countdownFrames)
@@ -10,8 +13,9 @@ function POR.WoolenBlanketTakeDamage(_, entity, amount, damageFlags, source, cou
     if not player:HasCollectible(WOOLENBLANKET_ITEM_ID) then return end
 
     local pData = player:GetData()
-    if not pData.POR_WoolenBlanketApplying and not pData.POR_WoolenBlanketUsedThisFloor and amount > 1 then
-        pData.POR_WoolenBlanketUsedThisFloor = true
+    local state = blanketState(player)
+    if not pData.POR_WoolenBlanketApplying and not state.POR_WoolenBlanketUsedThisFloor and amount > 1 then
+        state.POR_WoolenBlanketUsedThisFloor = true
         pData.POR_WoolenBlanketApplying = true
         player:TakeDamage(1, damageFlags, source, countdownFrames)
         pData.POR_WoolenBlanketApplying = false
@@ -49,6 +53,6 @@ end
 -- The first-hit reduction resets every new floor
 function POR.WoolenBlanketNewLevel()
     POR:ForEachPlayer(function(player)
-        player:GetData().POR_WoolenBlanketUsedThisFloor = false
+        blanketState(player).POR_WoolenBlanketUsedThisFloor = nil
     end)
 end

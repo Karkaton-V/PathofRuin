@@ -1,4 +1,4 @@
-ORPIMENT_ITEM_ID = Isaac.GetItemIdByName("Orpiment") -- item id of Orpiment
+local ORPIMENT_ITEM_ID = POR.Items.ORPIMENT -- item id of Orpiment
 
 -- the suggested TEAR_POISON tint from the official docs, so the tears render green
 local ORPIMENT_TEAR_COLOR = Color(0.4, 0.97, 0.5, 1, 0, 0, 0)
@@ -18,7 +18,7 @@ local EXPLOSION_CREEP_SCALE = 4 -- bare creep spawns small; scaled up to read as
 local EXPLOSION_POISON_BASE_CHANCE = 0.20
 
 -- Ignitable gas cloud, a second hazard spawned alongside the creep: lingers, then explodes if touched by fire, otherwise fades harmlessly
-local GAS_CLOUD_LIFETIME_FRAMES = 90
+local GAS_CLOUD_LIFETIME_FRAMES = 45 -- game frames on the cloud itself; was 90 on the 60Hz render clock, same real duration but now pauses with the game
 local GAS_CLOUD_VARIANT = EffectVariant.SMOKE_CLOUD -- EntityType.ENTITY_EFFECT (1000), variant 141
 local GAS_CLOUD_SCALE = 1.5
 local GAS_CLOUD_SPAWN_CHANCE = 0.33
@@ -26,7 +26,7 @@ local GAS_IGNITE_RADIUS = 120
 local GAS_IGNITE_DAMAGE_MULT = 2
 local GAS_IGNITE_VISUAL = EffectVariant.BOMB_EXPLOSION
 
-local gasClouds = {} -- keyed by the InitSeed on the cloud effect: { entity, owner, damage, expireFrame }
+local gasClouds = {} -- keyed by the InitSeed on the cloud effect: { entity, owner, damage }
 
 -- Keyed by InitSeed rather than enemy:GetData(), which loses the tags before MC_POST_NPC_DEATH fires; cleared on room change to stay bounded
 local poisonedEnemies = {}
@@ -65,7 +65,7 @@ end
 -- Runs every frame: expires/removes gas clouds past the lifetime, and checks the rest for nearby fire.
 function POR.OrpimentUpdateGasClouds(_)
     for initSeed, record in pairs(gasClouds) do
-        if not record.entity:Exists() or Isaac.GetFrameCount() >= record.expireFrame then
+        if not record.entity:Exists() or record.entity.FrameCount >= GAS_CLOUD_LIFETIME_FRAMES then
             gasClouds[initSeed] = nil
         else
             local ignited = false
@@ -138,7 +138,6 @@ function POR.OrpimentNpcDeath(_, npc)
                 entity = gas,
                 owner = player,
                 damage = damage,
-                expireFrame = Isaac.GetFrameCount() + GAS_CLOUD_LIFETIME_FRAMES,
             }
         end
     end

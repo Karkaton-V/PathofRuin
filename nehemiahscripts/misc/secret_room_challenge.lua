@@ -198,13 +198,13 @@ local function isSecretRoomType(roomType)
     return roomType == RoomType.ROOM_SECRET or roomType == RoomType.ROOM_SUPERSECRET
 end
 
-local TAINTED_NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 
 -- True if any Tainted Nehemiah in the run currently owns Book of Ezra or Book of Nehemiah
 local function hasBookOwner()
     return POR:ForEachPlayer(function(player)
         if player:GetPlayerType() ~= TAINTED_NEHEMIAH_TYPE then return end
-        if player:HasCollectible(BOOKOFEZRA_ITEM_ID) or player:HasCollectible(BOOKOFNEHEMIAH_ITEM_ID) then
+        if player:HasCollectible(POR.Items.BOOK_OF_EZRA) or player:HasCollectible(POR.Items.BOOK_OF_NEHEMIAH) then
             return true
         end
     end) == true

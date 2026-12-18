@@ -3,8 +3,8 @@
 local COMMANDS = {}
 POR.CompletionCommands = COMMANDS
 
-local NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", false)
-local CONDEMNED_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
+local CONDEMNED_TYPE = POR.PlayerTypes.CONDEMNED
 
 local UNTAINTED_PREFIX = "nehemiah_"
 local TAINTED_PREFIX = "nehemiaht_"
@@ -135,6 +135,5 @@ function COMMANDS.OnCommand(_, command, args)
     return "POR: " .. label
 end
 
-POR:AddCallback(ModCallbacks.MC_EXECUTE_CMD, COMMANDS.OnCommand)
 
 return COMMANDS

@@ -47,7 +47,6 @@ function CEMENT_HEART.OnHealthDamaged(_, flags, redKey, redHP, _, _, amountToRem
     end
     return math.min(amountToRemove, redHP)
 end
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_DAMAGED, CustomHealthAPI.Enums.CallbackPriorities.EARLY, CEMENT_HEART.OnHealthDamaged)
 
 -- Draws a full RED_HEART underneath, as the overlay replaces container art; the legacy render id drops args RenderHealth needs
 function CEMENT_HEART.OnRenderHeart(player, playerSlot, healthIndex, info)
@@ -72,7 +71,6 @@ function CEMENT_HEART.OnRenderHeart(player, playerSlot, healthIndex, info)
         return { Color = Color(1, 1, 1, 0.35, 0, 0, 0) }
     end
 end
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_RENDER, CustomHealthAPI.Enums.CallbackPriorities.EARLY, CEMENT_HEART.OnRenderHeart)
 
 -- Dresses a clot extracted from a Cement Heart, as the API spawns every clot on the vanilla Blood Baby sprite and never loads art of its own
 function CEMENT_HEART.OnClotInit(_, familiar, key)
@@ -86,7 +84,6 @@ function CEMENT_HEART.OnClotInit(_, familiar, key)
     sprite:LoadGraphics()
     sprite:Play("Idle", true)
 end
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.POST_SUMPTORIUM_CLOT_INIT, CustomHealthAPI.Enums.CallbackPriorities.LATE, CEMENT_HEART.OnClotInit, CEMENT_HEART.KEY)
 
 --#endregion
 

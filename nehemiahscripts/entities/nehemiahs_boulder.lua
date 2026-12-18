@@ -1,9 +1,9 @@
 -- Boulder entity logic for Nehemiah's Hammer (ground pickup + thrown projectile)
 
-local game = Game()
+local game = POR.game
 
 local BOULDER = {}
-POR.ROCKTABLE = BOULDER -- main.lua references POR.ROCKTABLE for all callbacks
+POR.ROCKTABLE = BOULDER -- nehemiahscripts/callbacks.lua references POR.ROCKTABLE for all callbacks
 
 BOULDER.PICKUP_VARIANT = Isaac.GetEntityVariantByName("Throwing Boulder") -- ground effect: rock_pickup.anm2 (Appear#, Idle, Collect)
 BOULDER.PICKUP_VARIANT_TINTED = Isaac.GetEntityVariantByName("Throwing Boulder (Tinted)")
@@ -12,7 +12,7 @@ BOULDER.PROJECTILE_VARIANT = Isaac.GetEntityVariantByName("Holding Boulder") -- 
 BOULDER.PROJECTILE_VARIANT_TINTED = Isaac.GetEntityVariantByName("Holding Boulder (Tinted)")
 BOULDER.PROJECTILE_VARIANT_GOLDEN = Isaac.GetEntityVariantByName("Holding Boulder (Golden)")
 
--- Exposed on POR directly for callback registration in main.lua
+-- Exposed on POR directly for callback registration in nehemiahscripts/callbacks.lua
 POR.ROCK_VARIANT = BOULDER.PICKUP_VARIANT
 POR.ROCK_VARIANT_TINTED = BOULDER.PICKUP_VARIANT_TINTED
 POR.ROCK_VARIANT_GOLDEN = BOULDER.PICKUP_VARIANT_GOLDEN
@@ -30,9 +30,10 @@ BOULDER.KIND_NORMAL = "Normal"
 BOULDER.KIND_GOLDEN = "Golden"
 BOULDER.KIND_TINTED = "Tinted"
 
-local GOLDEN_CHANCE = 0.10
+local GOLDEN_CHANCE = 0.05 -- halved from 0.10
 local TINTED_CHANCE = 0.01
-local NEHEMIAH_KIND_BONUS = 0.05 -- untainted Nehemiah gets +5% to each of golden and tinted
+local NEHEMIAH_GOLDEN_BONUS = 0.025 -- untainted Nehemiah's golden bonus, halved from 0.05 along with the base so his total drops from 15% to 7.5%
+local NEHEMIAH_TINTED_BONUS = 0.05 -- untainted Nehemiah's tinted bonus, unchanged
 
 BOULDER.KIND_DATA = {
     [BOULDER.KIND_NORMAL] = {
@@ -61,7 +62,6 @@ local function kindSheet(kindData)
     return kindData.Sheet
 end
 
-BOULDER.KindSheet = kindSheet -- exposed so debug/compat_probe.lua reports the sheet this file would actually pick rather than a copy of the rule
 
 -- All pickup/projectile variants across all 3 kinds, for room-cap counting across the whole set
 BOULDER.ALL_PICKUP_VARIANTS = { BOULDER.PICKUP_VARIANT, BOULDER.PICKUP_VARIANT_GOLDEN, BOULDER.PICKUP_VARIANT_TINTED }
@@ -76,8 +76,8 @@ local TINTED_PICKUP_TABLE = {
     { PickupVariant.PICKUP_HEART, HeartSubType.HEART_SOUL },
 }
 
-local NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", false)
-local TAINTED_NEHEMIAH_TYPE = Isaac.GetPlayerTypeByName("Nehemiah", true)
+local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
+local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 
 -- Anyone but Nehemiah gets a weaker boulder: half damage, no fragment burst, and thinner golden and tinted payouts
 local OUTSIDER_DAMAGE_MULT = 0.5
@@ -231,15 +231,15 @@ function BOULDER:GetSpriteVariant()
     return math.random(1, 26) -- unrecognized stage (Void); rooms there take a random appearance anyway
 end
 
--- Rolls a boulder kind: 1% tinted, 10% golden, the rest normal -- untainted Nehemiah gets +5% to each
+-- Rolls a boulder kind: 1% tinted, 5% golden, the rest normal -- untainted Nehemiah gets +5% tinted and +2.5% golden
 ---@param player EntityPlayer?
 ---@function
 function BOULDER:RollKind(player)
     local tintedChance = TINTED_CHANCE
     local goldenChance = GOLDEN_CHANCE
     if player and player:GetPlayerType() == NEHEMIAH_TYPE then
-        tintedChance = tintedChance + NEHEMIAH_KIND_BONUS
-        goldenChance = goldenChance + NEHEMIAH_KIND_BONUS
+        tintedChance = tintedChance + NEHEMIAH_TINTED_BONUS
+        goldenChance = goldenChance + NEHEMIAH_GOLDEN_BONUS
     end
 
     local roll = math.random()
@@ -294,23 +294,22 @@ function BOULDER:PickupInit(effect, kind)
 end
 
 -- ENTITY_EFFECT is not covered by native room save and restore, so ground boulders track themselves in POR:RoomSave() keyed by ListIndex
-local boulderSaveIdCounter = 0
 
 -- RegisterPersistence — records a freshly spawned ground boulder into the save data for the current room
+-- The id counter lives in the room save beside the records, so a continue cannot restart it at 1 and overwrite a saved boulder
 ---@param effect EntityEffect
 ---@function
 function BOULDER:RegisterPersistence(effect)
-    local data = effect:GetData()
-    boulderSaveIdCounter = boulderSaveIdCounter + 1
-    local saveId = boulderSaveIdCounter
-    data.POR_BoulderSaveId = saveId
-
     local roomSave = POR:RoomSave()
     if not roomSave then return end
 
+    local saveId = (roomSave.__POR_BoulderNextId or 0) + 1
+    roomSave.__POR_BoulderNextId = saveId
+    effect:GetData().POR_BoulderSaveId = saveId
+
     roomSave.__POR_Boulders = roomSave.__POR_Boulders or {}
     roomSave.__POR_Boulders[saveId] = {
-        Kind = data.POR_BoulderKind,
+        Kind = effect:GetData().POR_BoulderKind,
         X = effect.Position.X,
         Y = effect.Position.Y,
     }
@@ -403,6 +402,8 @@ function BOULDER:PickupUpdate(effect)
         local player = ent:ToPlayer()
         if player
             and player.Variant == 0
+            and player:GetPlayerType() ~= PlayerType.PLAYER_THEFORGOTTEN_B
+            and not player:GetHeldEntity()
             and player:IsExtraAnimationFinished()
             and not player:IsCoopGhost()
             and not player:GetData().POR_HoldingBoulder
@@ -630,6 +631,7 @@ function BOULDER:PostPlayerUpdate(player)
                 player:AnimatePickup(Sprite(), false, "HideItem")
                 pData.POR_HoldingBoulder = false
                 pData.POR_BoulderFrameCount = 0
+                pData.POR_BoulderRelift = nil
             end
         else
             for _, chest in ipairs(Isaac.FindInRadius(player.Position, 10, EntityPartition.PICKUP)) do
@@ -638,9 +640,11 @@ function BOULDER:PostPlayerUpdate(player)
                 end
             end
 
-            if player:IsExtraAnimationFinished() then -- re-play the hold animation each time the previous one ends
+            local relift = pData.POR_BoulderRelift and not player:GetSprite():IsPlaying("Hit")
+            if relift or player:IsExtraAnimationFinished() then -- re-play the hold animation each time the previous one ends
                 player:AnimatePickup(BOULDER:BuildHeldSprite(pData.POR_HoldingBoulderSheet, pData.POR_HoldingBoulderVariant), false, "LiftItem")
                 pData.POR_BoulderFrameCount = 1
+                pData.POR_BoulderRelift = nil
             end
         end
 
@@ -662,10 +666,21 @@ function BOULDER:StopHolding(player, playHideAnim)
         end
         pData.POR_HoldingBoulder = false
         pData.POR_BoulderFrameCount = 0
+        pData.POR_BoulderRelift = nil
     end
 end
 
--- Exposed on POR for item use callbacks registered in main.lua
+-- Marks a hurt boulder carrier so the carry sprite the hit wiped gets put back once the hit animation ends
+---@param entity Entity
+---@function
+function BOULDER:OnPlayerDamaged(entity)
+    local player = entity:ToPlayer()
+    if player and player:GetData().POR_HoldingBoulder then
+        player:GetData().POR_BoulderRelift = true
+    end
+end
+
+-- Exposed on POR for item use callbacks registered in nehemiahscripts/callbacks.lua
 POR.stopHoldingRock = function(_, _, _, player) BOULDER:StopHolding(player) end
 POR.stopHoldingHideAnim = function(_, _, _, player) BOULDER:StopHolding(player, true) end
 
@@ -682,7 +697,7 @@ function BOULDER:HideRocksOnTrapdoor()
     end
 end
 
--- BedSleptCheck — reserved for future home-stage sprite reset logic
+-- BedSleptCheck — reserved for future home-stage sprite reset logic; left unregistered until it has a body (hook MC_PRE_PICKUP_COLLISION, PICKUP_BED)
 ---@function
 function BOULDER:BedSleptCheck(bed, player)
 end

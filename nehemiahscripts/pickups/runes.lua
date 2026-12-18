@@ -2,18 +2,11 @@
 local game = POR.game
 
 -- Isaac.GetCardIdByName looks the rune up by the hud= attribute in pocketitems.xml, "SoulOfNehemiah" attribute, not the display name
-local SOUL_OF_NEHEMIAH_ID = Isaac.GetCardIdByName("SoulOfNehemiah")
+local SOUL_OF_NEHEMIAH_ID = POR.Cards.SOUL_OF_NEHEMIAH
 
--- HUD icon: explicitly loads a "SoulOfNehemiah" animation into ModdedCardFront, same mechanism as the 22 radiant tarot cards (see SetCardFront in radiant_cards.lua)
-local function SetSoulOfNehemiahCardFront()
-    if not SOUL_OF_NEHEMIAH_ID or SOUL_OF_NEHEMIAH_ID == 0 then return end
-    local cardConfig = Isaac.GetItemConfig():GetCard(SOUL_OF_NEHEMIAH_ID)
-    if not cardConfig or not cardConfig.ModdedCardFront then return end
-
-    cardConfig.ModdedCardFront:Load("gfx/ui_cardfronts.anm2", true)
-    cardConfig.ModdedCardFront:Play("SoulOfNehemiah", true)
-end
-SetSoulOfNehemiahCardFront()
+-- HUD icon, through the same POR.SetCardFront the radiant tarot cards use (radiant_cards.lua)
+POR.SetCardFront(SOUL_OF_NEHEMIAH_ID, "SoulOfNehemiah")
+POR.RegisterCardPickupSprite(SOUL_OF_NEHEMIAH_ID, "gfx/nehemiah_soul.anm2")
 
 local SOUL_MAX_BOULDERS = 3
 local SOUL_GOLDEN_CHANCE = 0.75

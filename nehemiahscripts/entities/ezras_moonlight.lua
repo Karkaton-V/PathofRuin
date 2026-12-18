@@ -1,14 +1,15 @@
-local game = Game()
+local game = POR.game
 
 local EZRA_MOONLIGHT = {}
 POR.EzrasMoonlight = EZRA_MOONLIGHT -- book_of_ezra.lua references this to spawn the moonlight effect
 
 EZRA_MOONLIGHT.VARIANT = Isaac.GetEntityVariantByName("Ezra's Moonlight") -- variant 3555 in entities2.xml
-POR.MOONLIGHT_VARIANT = EZRA_MOONLIGHT.VARIANT -- main.lua references this for callback registration
+POR.MOONLIGHT_VARIANT = EZRA_MOONLIGHT.VARIANT -- nehemiahscripts/callbacks.lua references this for callback registration
 
 local COLLISION_RADIUS = 20
 local BUFF_DURATION_FRAMES = 1250 -- ~25 seconds, tuned from testing
 local BUFF_MAX_MULTIPLIER = 1.5 -- 1.5x all stats at pickup, fading linearly down to 1x
+local BUFF_REFRESH_FRAMES = 5 -- re-evaluates the fade every few frames rather than every frame; the step is too small to see
 local BUFF_CACHE_FLAGS = CacheFlag.CACHE_DAMAGE | CacheFlag.CACHE_FIREDELAY | CacheFlag.CACHE_SPEED
     | CacheFlag.CACHE_RANGE | CacheFlag.CACHE_SHOTSPEED | CacheFlag.CACHE_LUCK
 
@@ -27,8 +28,7 @@ end
 -- Removes all of the curses on the floor except Curse of the Labyrinth, like Black Candle
 local function removeFloorCurses()
     local level = game:GetLevel()
-    local labyrinthBit = 1 << (Isaac.GetCurseIdByName("Curse of the Labyrinth") - 1)
-    level:RemoveCurses(level:GetCurses() & ~labyrinthBit)
+    level:RemoveCurses(level:GetCurses() & ~LevelCurse.CURSE_OF_LABYRINTH)
 end
 
 -- Holds on the last frame of Appear, then grants the buff and plays Disappear on player contact
@@ -70,14 +70,17 @@ function EZRA_MOONLIGHT:MoonlightUpdate(effect)
     end
 end
 
--- Ticks down the buff timer each frame and keeps the cache re-evaluating so the fade is smooth
+-- Ticks down the buff timer each frame, re-evaluating six stats every few frames and once more when it runs out
 function EZRA_MOONLIGHT.OnPlayerUpdate(_, player)
     local pData = player:GetData()
     local framesLeft = pData.POR_EzraBuffFramesLeft
     if framesLeft and framesLeft > 0 then
-        pData.POR_EzraBuffFramesLeft = framesLeft - 1
-        player:AddCacheFlags(BUFF_CACHE_FLAGS, true)
-        player:EvaluateItems()
+        framesLeft = framesLeft - 1
+        pData.POR_EzraBuffFramesLeft = framesLeft
+        if framesLeft == 0 or framesLeft % BUFF_REFRESH_FRAMES == 0 then
+            player:AddCacheFlags(BUFF_CACHE_FLAGS, true)
+            player:EvaluateItems()
+        end
     end
 end
 
