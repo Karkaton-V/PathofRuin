@@ -1,15 +1,29 @@
--- Compat with God's Gambit, guarded on the GodsGambit global so the file no-ops when that mod is absent, same pattern as compat/eid.lua
-if GodsGambit then
-    local CHARITY_TYPE = Isaac.GetEntityTypeByName("Charity")
-    local CHARITY_VARIANT = Isaac.GetEntityVariantByName("Charity")
-    local SUPER_CHARITY_VARIANT = Isaac.GetEntityVariantByName("Super Charity")
+-- Compat with God's Gambit; every function checks the GodsGambit global when it runs, so Greed stays the default whenever that mod is absent
 
-    -- Charity stands in for Greed on shop raids, looked up by name rather than by literal id since the mod packs fifty unrelated bosses into the same entity type
-    if CHARITY_TYPE > 0 and CHARITY_VARIANT >= 0 and SUPER_CHARITY_VARIANT >= 0 then
-        POR.ShopRaid.Boss = {
-            Type = CHARITY_TYPE,
-            Variant = CHARITY_VARIANT,
-            SuperVariant = SUPER_CHARITY_VARIANT,
-        }
-    end
+local GG_COMPAT = {}
+POR.GodsGambitCompat = GG_COMPAT
+
+-- Charity and Super Charity, looked up by name since the mod packs fifty unrelated bosses into the same entity type; nil without God's Gambit
+local function charity()
+    if not GodsGambit then return nil end
+    local charityType = Isaac.GetEntityTypeByName("Charity")
+    local variant = Isaac.GetEntityVariantByName("Charity")
+    local superVariant = Isaac.GetEntityVariantByName("Super Charity")
+    if charityType <= 0 or variant < 0 or superVariant < 0 then return nil end
+    return { Type = charityType, Variant = variant, SuperVariant = superVariant }
 end
+
+-- Charity stands in for Greed on shop raids
+function GG_COMPAT.RaidBoss()
+    return charity()
+end
+
+-- Swaps Greed and Super Greed in the Super Secret Shop layouts for Charity and Super Charity
+function GG_COMPAT.SecretShopEntity(entityType, variant, subType)
+    if entityType ~= EntityType.ENTITY_GREED then return nil end
+    local boss = charity()
+    if not boss then return nil end
+    return { boss.Type, variant == 1 and boss.SuperVariant or boss.Variant, subType }
+end
+
+return GG_COMPAT

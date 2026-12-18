@@ -22,6 +22,7 @@ local SS_SHOP_VARIANTS = {}
 for _, bracket in ipairs(LUCK_ROOMS) do SS_SHOP_VARIANTS[bracket.variant] = true end
 
 POR.SecretShopDressers = POR.SecretShopDressers or {}
+POR.SecretShopEntityOverrides = POR.SecretShopEntityOverrides or {}
 local ssShopDoors = {} -- per slot { sprite, wasOpen } for the doors in the room, rebuilt on every room change
 
 local SS_SHOP_DOOR_ANM2 = "gfx/grid/SS Shop Door.anm2"
@@ -104,6 +105,15 @@ local function getDoorSprite(door)
         ssShopDoors[door.Slot] = data
     end
     return data
+end
+
+-- Lets compat files swap entities in the Super Secret Shop layouts as they spawn, such as Greed for Charity under God's Gambit
+function POR:BookofNehemiahShopEntity(entityType, variant, subType, gridIndex, seed)
+    if not inSecretShop() then return end
+    for _, override in ipairs(POR.SecretShopEntityOverrides) do
+        local replacement = override(entityType, variant, subType)
+        if replacement then return replacement end
+    end
 end
 
 -- Dresses the Super Secret Shop and fixes up the contents whenever it is entered

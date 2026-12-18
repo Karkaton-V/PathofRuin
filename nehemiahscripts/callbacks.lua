@@ -58,7 +58,7 @@ POR:AddCallback(ModCallbacks.MC_POST_UPDATE,        POR.NehemiahHammerUpdate)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.NehemiahHammerNewRoom)
 
 -- Book of Ezra; the death hook is filtered to the raid boss type, read here since compat files may have swapped it
-POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,        POR.BookofEzraGreedDeath, POR.ShopRaid.Boss.Type)
+POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,        POR.BookofEzraGreedDeath)
 POR:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN, POR.BookofEzraGraveEntity)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,        POR.BookofEzraNewLevel)
 
@@ -68,7 +68,8 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, POR.BetaTimer.OnNewLevel)
 POR:AddCallback(ModCallbacks.MC_POST_UPDATE,    POR.BetaTimer.OnUpdate)
 
 -- Book of Nehemiah
-POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,              POR.BookofNehemiahGreedDeath, POR.ShopRaid.Boss.Type)
+POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,              POR.BookofNehemiahGreedDeath)
+POR:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN,       POR.BookofNehemiahShopEntity)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.BookofNehemiahLoadRooms)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,               POR.BookofNehemiahNewRoom)
 POR:AddCallback(ModCallbacks.MC_PRE_GRID_ENTITY_DOOR_RENDER, POR.BookofNehemiahDoorRender)
@@ -211,3 +212,7 @@ table.insert(POR.HappyHourOnUse, POR.AshModCompat.HappyHourEarworm)
 -- StageAPI compat (Super Secret Shop backdrop and rocks)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.BuildSecretShopGfx)
 table.insert(POR.SecretShopDressers, POR.StageAPICompat.DressSecretShop)
+
+-- God's Gambit compat (Charity in place of Greed)
+table.insert(POR.ShopRaid.BossOverrides,      POR.GodsGambitCompat.RaidBoss)
+table.insert(POR.SecretShopEntityOverrides,   POR.GodsGambitCompat.SecretShopEntity)

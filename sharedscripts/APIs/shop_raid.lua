@@ -12,17 +12,27 @@ local raidRoomIndex = nil -- ListIndex of the sealed room, so leaving it can be 
 local removedTrapdoors = {} -- grid indices the raid cleared, kept so an abandoned fight can put them back
 local pendingRestore = nil -- ListIndex of a room still owed its doors and trapdoors after a fight was abandoned
 
--- Boss the raid summons; compat files may swap this table and IsRaidBoss follows
-RAID.Boss = {
+RAID.DefaultBoss = {
     Type = EntityType.ENTITY_GREED,
     Variant = 0,
     SuperVariant = 1,
 }
+RAID.BossOverrides = {}
+
+-- Returns the boss a raid summons: Greed, unless a compat file supplies a replacement for a loaded mod
+function RAID.GetBoss()
+    for _, override in ipairs(RAID.BossOverrides) do
+        local boss = override()
+        if boss then return boss end
+    end
+    return RAID.DefaultBoss
+end
 
 -- True when an entity is the boss a raid would have spawned, matched on variant as well since a replacement may share the type with unrelated bosses
 function RAID.IsRaidBoss(npc)
-    return npc.Type == RAID.Boss.Type
-       and (npc.Variant == RAID.Boss.Variant or npc.Variant == RAID.Boss.SuperVariant)
+    local boss = RAID.GetBoss()
+    return npc.Type == boss.Type
+       and (npc.Variant == boss.Variant or npc.Variant == boss.SuperVariant)
 end
 
 -- ListIndex of the room the player is standing in, which identifies a room across re-entries
@@ -132,8 +142,9 @@ function RAID.Begin(player, forceSuperGreed)
     removedTrapdoors = RAID.ClearTrapdoors()
     RAID.CloseAllDoors()
 
+    local boss = RAID.GetBoss()
     local isSuper = forceSuperGreed or game:GetLevel():GetStage() >= LevelStage.STAGE5
-    Isaac.Spawn(RAID.Boss.Type, isSuper and RAID.Boss.SuperVariant or RAID.Boss.Variant, 0, room:GetCenterPos(), Vector.Zero, player)
+    Isaac.Spawn(boss.Type, isSuper and boss.SuperVariant or boss.Variant, 0, room:GetCenterPos(), Vector.Zero, player)
 
     local music = MusicManager()
     previousMusic = music:GetCurrentMusicID()

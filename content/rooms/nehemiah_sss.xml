@@ -287,7 +287,7 @@
 			<entity type="1000" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="0" y="4">
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 			<entity type="1002" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="1" y="4">
@@ -295,7 +295,7 @@
 		</spawn>
 		<spawn x="2" y="4">
 			<entity type="1002" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="3" y="4">
 			<entity type="1000" variant="0" subtype="0" weight="1.0"/>
@@ -367,7 +367,7 @@
 			<entity type="1501" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="11" y="6">
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 			<entity type="1002" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="12" y="6">
@@ -558,11 +558,11 @@
 		</spawn>
 		<spawn x="12" y="1">
 			<entity type="1011" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="3" y="2">
 			<entity type="1501" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="4" y="2">
 			<entity type="3000" variant="0" subtype="0" weight="1.0"/>
@@ -578,7 +578,7 @@
 		</spawn>
 		<spawn x="9" y="2">
 			<entity type="1501" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="4" y="3">
 			<entity type="4000" variant="0" subtype="0" weight="1.0"/>
@@ -592,7 +592,7 @@
 		</spawn>
 		<spawn x="3" y="4">
 			<entity type="1501" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="4" y="4">
 			<entity type="3000" variant="0" subtype="0" weight="1.0"/>
@@ -608,7 +608,7 @@
 		</spawn>
 		<spawn x="9" y="4">
 			<entity type="1501" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="0" y="5">
 			<entity type="1011" variant="0" subtype="0" weight="1.0"/>
@@ -631,11 +631,11 @@
 		</spawn>
 		<spawn x="12" y="5">
 			<entity type="1011" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="1" y="6">
 			<entity type="1011" variant="0" subtype="0" weight="1.0"/>
-			<entity type="183" variant="1028" subtype="0" weight="1.0"/>
+			<entity type="50" variant="0" subtype="0" weight="1.0"/>
 		</spawn>
 		<spawn x="11" y="6">
 			<entity type="1011" variant="0" subtype="0" weight="1.0"/>
