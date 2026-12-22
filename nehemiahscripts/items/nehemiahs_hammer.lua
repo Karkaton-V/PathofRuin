@@ -6,6 +6,7 @@ local swingAnimating = false
 local swingEndDelay = 0
 local lastNumFired = 0
 local swingFrames = 0 -- frames the swing has been live, used by the failsafe below
+local swingHit = false
 
 local SWING_TIMEOUT_FRAMES = 120 -- a swing this old is stuck, since a chargebar item can take the weapon slot and strand it forever
 
@@ -25,16 +26,23 @@ local function canDestroyGridEntity(gridEntity)
         and gridEntity.CollisionClass ~= GridCollisionClass.COLLISION_NONE
 end
 
--- Checks the tiles around the player, destroys any breakable rocks found, and drops a boulder for each one broken
+-- Checks the tiles around the player, destroys any breakable rocks found, and drops a boulder for each one broken; with Rock Bottom a wall drops one too and a hidden secret door breaks open
 local function checkRocks(swingPlayer)
     local room = game:GetRoom()
+    local hitWall = false
     for _, offset in ipairs(ROCK_CHECK_OFFSETS) do
-        local idx = room:GetGridIndex(swingPlayer.Position + offset)
-        local gridEntity = room:GetGridEntity(idx)
+        local pos = swingPlayer.Position + offset
+        local gridEntity = room:GetGridEntity(room:GetGridIndex(pos))
         if gridEntity and canDestroyGridEntity(gridEntity) then
-            gridEntity:Destroy(true)
-            POR:DropRocks(swingPlayer)
+            if gridEntity:Destroy(true) then POR:DropRocks(swingPlayer) end
+        elseif room:GetGridCollisionAtPos(pos) == GridCollisionClass.COLLISION_WALL then
+            hitWall = true
         end
+    end
+
+    if POR.HammerSynergies.HasRockBottom(swingPlayer) then
+        if hitWall then POR:DropRocks(swingPlayer) end
+        POR.HammerSynergies.BreakSecretDoors(swingPlayer)
     end
 end
 
@@ -48,6 +56,7 @@ local function endSwing()
     swingEndDelay = 0
     swingFrames = 0
     swingOwner = nil
+    swingHit = false
 
     if player and player:Exists() then
         player:AddCacheFlags(CacheFlag.CACHE_WEAPON, true)
@@ -59,6 +68,7 @@ function POR:NehemiahHammerUse(item, rng, player)
     swingActive = true
     swingOwner = player
     swingFrames = 0
+    swingHit = false
 
     player:AddCacheFlags(CacheFlag.CACHE_WEAPON, true)
     player:EvaluateItems()
@@ -137,4 +147,22 @@ end
 -- Ends any swing still live when the room changes, since the weapon it was watching does not survive the transition
 function POR.NehemiahHammerNewRoom()
     if swingActive then endSwing() end
+end
+
+-- True when a hit comes from the current swing, which the game credits to the swinging player rather than to the axe entity
+local function isSwingSource(source)
+    local src = source and source.Entity
+    return src ~= nil and src.Type == EntityType.ENTITY_PLAYER and GetPtrHash(src) == GetPtrHash(swingOwner)
+end
+
+-- Sets each hammer hit to 3x Damage times the damage multiplier, and lets the first enemy hit each swing trigger on-hit synergies
+function POR.NehemiahHammerTakeDamage(_, entity, amount, flags, source, countdown)
+    if not swingActive or not swingOwner or not entity:IsActiveEnemy() then return end
+    if not isSwingSource(source) then return end
+
+    if not swingHit then
+        swingHit = true
+        POR.HammerSynergies.OnHammerHit(swingOwner, entity)
+    end
+    return { Damage = POR.HammerSynergies.HammerSwingDamage(swingOwner) }
 end

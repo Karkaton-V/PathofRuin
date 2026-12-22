@@ -47,10 +47,11 @@ local function momHardMet()
     return save ~= nil and save.POR_MomHard == true
 end
 
--- Records a hard mode Mom kill, the one unlock in this mod that no completion mark can supply
+-- Records a hard mode Mom kill with Nehemiah in the run, the one unlock in this mod that no completion mark can supply
 function POR.OnMomDeathRecordHardKill(_, npc)
     if npc.Variant ~= 0 then return end
     if game.Difficulty ~= Difficulty.DIFFICULTY_HARD then return end
+    if not PlayerManager.AnyoneIsPlayerType(NEHEMIAH_TYPE) then return end
 
     local save = POR:GameSave()
     if not save or save.POR_MomHard then return end

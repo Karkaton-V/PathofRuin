@@ -5,12 +5,12 @@ local game = POR.game
 local BOULDER = {}
 POR.ROCKTABLE = BOULDER -- nehemiahscripts/callbacks.lua references POR.ROCKTABLE for all callbacks
 
-BOULDER.PICKUP_VARIANT = Isaac.GetEntityVariantByName("Throwing Boulder") -- ground effect: rock_pickup.anm2 (Appear#, Idle, Collect)
-BOULDER.PICKUP_VARIANT_TINTED = Isaac.GetEntityVariantByName("Throwing Boulder (Tinted)")
-BOULDER.PICKUP_VARIANT_GOLDEN = Isaac.GetEntityVariantByName("Throwing Boulder (Golden)")
-BOULDER.PROJECTILE_VARIANT = Isaac.GetEntityVariantByName("Holding Boulder") -- thrown effect: rock_tear.anm2 (Idle# per floor)
-BOULDER.PROJECTILE_VARIANT_TINTED = Isaac.GetEntityVariantByName("Holding Boulder (Tinted)")
-BOULDER.PROJECTILE_VARIANT_GOLDEN = Isaac.GetEntityVariantByName("Holding Boulder (Golden)")
+BOULDER.PICKUP_VARIANT = Isaac.GetEntityVariantByName("PoR Throwing Boulder") -- ground effect: rock_pickup.anm2 (Appear#, Idle, Collect)
+BOULDER.PICKUP_VARIANT_TINTED = Isaac.GetEntityVariantByName("PoR Throwing Boulder (Tinted)")
+BOULDER.PICKUP_VARIANT_GOLDEN = Isaac.GetEntityVariantByName("PoR Throwing Boulder (Golden)")
+BOULDER.PROJECTILE_VARIANT = Isaac.GetEntityVariantByName("PoR Holding Boulder") -- thrown effect: rock_tear.anm2 (Idle# per floor)
+BOULDER.PROJECTILE_VARIANT_TINTED = Isaac.GetEntityVariantByName("PoR Holding Boulder (Tinted)")
+BOULDER.PROJECTILE_VARIANT_GOLDEN = Isaac.GetEntityVariantByName("PoR Holding Boulder (Golden)")
 
 -- Exposed on POR directly for callback registration in nehemiahscripts/callbacks.lua
 POR.ROCK_VARIANT = BOULDER.PICKUP_VARIANT
@@ -38,27 +38,30 @@ local NEHEMIAH_TINTED_BONUS = 0.05 -- untainted Nehemiah's tinted bonus, unchang
 BOULDER.KIND_DATA = {
     [BOULDER.KIND_NORMAL] = {
         Sheet = "gfx/effects/rock_variation_1.png",
-        SheetFF = "gfx/effects/rock_variation_1_ff.png",
         PickupVariant = BOULDER.PICKUP_VARIANT,
         ProjectileVariant = BOULDER.PROJECTILE_VARIANT,
     },
     [BOULDER.KIND_GOLDEN] = {
         Sheet = "gfx/effects/rock_variation_3.png",
-        SheetFF = "gfx/effects/rock_variation_3_ff.png",
         PickupVariant = BOULDER.PICKUP_VARIANT_GOLDEN,
         ProjectileVariant = BOULDER.PROJECTILE_VARIANT_GOLDEN,
     },
     [BOULDER.KIND_TINTED] = {
         Sheet = "gfx/effects/rock_variation_2.png",
-        SheetFF = "gfx/effects/rock_variation_2_ff.png",
         PickupVariant = BOULDER.PICKUP_VARIANT_TINTED,
         ProjectileVariant = BOULDER.PROJECTILE_VARIANT_TINTED,
     },
 }
 
--- Prefers the _ff spritesheet for a kind while Fiend Folio is loaded, read at call time since that mod loads after this file
+BOULDER.SheetOverrides = BOULDER.SheetOverrides or {}
+BOULDER.HandsFullTests = BOULDER.HandsFullTests or {}
+
+-- Picks the spritesheet for a kind, letting compat files swap it at call time
 local function kindSheet(kindData)
-    if FiendFolio and kindData.SheetFF then return kindData.SheetFF end
+    for _, override in ipairs(BOULDER.SheetOverrides) do
+        local sheet = override(kindData)
+        if sheet then return sheet end
+    end
     return kindData.Sheet
 end
 
@@ -89,12 +92,43 @@ local OUTSIDER_TINTED_TABLE = {
 }
 
 local DUST_CLOUD_COUNT = 3 -- puffs left behind wherever a boulder breaks
+local BODY_LANDED_SPEED = 1 -- Tainted Forgotten's body counts as landed below this speed
 
 -- True when the thrower is one of the two Nehemiahs, who alone get the full boulder behaviour
 local function isNehemiahWielder(player)
     if not player then return false end
     local playerType = player:GetPlayerType()
     return playerType == NEHEMIAH_TYPE or playerType == TAINTED_NEHEMIAH_TYPE
+end
+
+-- True while the Notched Axe or Urn of Souls is out, which count as weapons rather than raised items
+local function isItemWeaponOut(player)
+    local weapon = player:GetWeapon(0)
+    local weaponType = weapon and weapon:GetWeaponType()
+    return weaponType == WeaponType.WEAPON_NOTCHED_AXE or weaponType == WeaponType.WEAPON_URN_OF_SOULS
+end
+
+-- True while something other than a boulder is in hand: a carried entity, a raised active, or whatever a compat file reports
+local function isHoldingOther(player)
+    if player:GetHeldEntity() or player:GetItemState() ~= CollectibleType.COLLECTIBLE_NULL or isItemWeaponOut(player) then return true end
+    for _, test in ipairs(BOULDER.HandsFullTests) do
+        if test(player) then return true end
+    end
+    return false
+end
+
+-- True while Tainted Forgotten's body is carried or in flight, and after landing until the shoot button is let go
+local function isBodyWaiting(player)
+    if player:GetPlayerType() ~= PlayerType.PLAYER_THEFORGOTTEN_B then return false end
+    local pData = player:GetData()
+    local soul = player:GetOtherTwin()
+    local carried = soul and soul:GetHeldEntity()
+    if (carried and GetPtrHash(carried) == GetPtrHash(player)) or player.Velocity:Length() > BODY_LANDED_SPEED then
+        pData.POR_BodyWaiting = true
+    elseif player:GetShootingJoystick():Length() <= 1e-3 then
+        pData.POR_BodyWaiting = false
+    end
+    return pData.POR_BodyWaiting == true
 end
 
 -- Sprite variant numbers, matching Appear1-26 / Idle1-26 in the entities' anm2s
@@ -295,7 +329,7 @@ end
 
 -- ENTITY_EFFECT is not covered by native room save and restore, so ground boulders track themselves in POR:RoomSave() keyed by ListIndex
 
--- RegisterPersistence — records a freshly spawned ground boulder into the save data for the current room
+-- RegisterPersistence — records a freshly spawned ground boulder into the save data for the current room; ids are text because number keys with gaps do not save cleanly
 -- The id counter lives in the room save beside the records, so a continue cannot restart it at 1 and overwrite a saved boulder
 ---@param effect EntityEffect
 ---@function
@@ -303,8 +337,9 @@ function BOULDER:RegisterPersistence(effect)
     local roomSave = POR:RoomSave()
     if not roomSave then return end
 
-    local saveId = (roomSave.__POR_BoulderNextId or 0) + 1
-    roomSave.__POR_BoulderNextId = saveId
+    local nextId = (roomSave.__POR_BoulderNextId or 0) + 1
+    local saveId = tostring(nextId)
+    roomSave.__POR_BoulderNextId = nextId
     effect:GetData().POR_BoulderSaveId = saveId
 
     roomSave.__POR_Boulders = roomSave.__POR_Boulders or {}
@@ -398,12 +433,13 @@ function BOULDER:PickupUpdate(effect)
         return -- can't be collected while still falling
     end
 
+    POR.HammerSynergies.PickupUpdate(effect)
+
     for _, ent in ipairs(Isaac.FindInRadius(effect.Position, effect.Size, EntityPartition.PLAYER)) do
         local player = ent:ToPlayer()
         if player
             and player.Variant == 0
-            and player:GetPlayerType() ~= PlayerType.PLAYER_THEFORGOTTEN_B
-            and not player:GetHeldEntity()
+            and not isHoldingOther(player)
             and player:IsExtraAnimationFinished()
             and not player:IsCoopGhost()
             and not player:GetData().POR_HoldingBoulder
@@ -454,6 +490,7 @@ function BOULDER:ThrowBoulder(player, direction)
     sprite:Play("Idle" .. data.POR_SpriteVariant, true)
 
     SFXManager():Stop(SoundEffect.SOUND_TEARS_FIRE)
+    POR.HammerSynergies.OnThrow(boulder, player)
 
     return boulder
 end
@@ -537,7 +574,7 @@ local function burstBoulder(boulder, player)
         if player:GetPlayerType() == NEHEMIAH_TYPE and player:HasCollectible(CollectibleType.COLLECTIBLE_BIRTHRIGHT) then
             spiderCount = math.random(0, PROJECTILE_FRAGMENTS)
         end
-        local rockCount = PROJECTILE_FRAGMENTS - spiderCount
+        local rockCount = POR.HammerSynergies.FragmentCount(player, PROJECTILE_FRAGMENTS - spiderCount)
 
         for _ = 1, spiderCount do
             local velAngle = math.random() * 360
@@ -570,6 +607,7 @@ function BOULDER:ProjectileUpdate(boulder)
     local ref = data.POR_BoulderSpawner
     local player = ref and ref.Entity and ref.Entity:ToPlayer()
     local room = game:GetRoom()
+    POR.HammerSynergies.ProjectileUpdate(boulder, player)
     local vel = data.POR_Velocity or Vector.Zero
     local newPos = boulder.Position + vel
 
@@ -581,7 +619,8 @@ function BOULDER:ProjectileUpdate(boulder)
     for _, ent in ipairs(Isaac.FindInRadius(newPos, boulder.Size, EntityPartition.ENEMY)) do
         if ent:IsActiveEnemy() and ent:IsVulnerableEnemy() then
             local damage = isNehemiahWielder(player) and PROJECTILE_DAMAGE or PROJECTILE_DAMAGE * OUTSIDER_DAMAGE_MULT
-            ent:TakeDamage(damage, 0, EntityRef(player), 0)
+            ent:TakeDamage(POR.HammerSynergies.ImpactDamage(player, damage), 0, EntityRef(player), 0)
+            POR.HammerSynergies.OnImpact(ent, player)
             BOULDER:ApplyKindHitEffect(data.POR_BoulderKind, ent, boulder.Position, player)
             burstBoulder(boulder, player)
             return
@@ -615,15 +654,68 @@ function BOULDER:RestoreHeldBoulderVisual(player)
     pData.POR_BoulderFrameCount = 1
 end
 
--- PostPlayerUpdate — handles throw-on-shoot and re-playing the carry animation
+-- SaveHeldBoulders — records every held boulder in the run save by player number, just before the run exits
+---@function
+function BOULDER:SaveHeldBoulders()
+    local runSave = POR:RunSave()
+    if not runSave then return end
+
+    runSave.__POR_HeldBoulders = {}
+    for i = 0, game:GetNumPlayers() - 1 do
+        local pData = Isaac.GetPlayer(i):GetData()
+        if pData.POR_HoldingBoulder then
+            runSave.__POR_HeldBoulders[tostring(i)] = {
+                Kind = pData.POR_HoldingBoulderKind,
+                Sheet = pData.POR_HoldingBoulderSheet,
+                Variant = pData.POR_HoldingBoulderVariant,
+            }
+        end
+    end
+end
+
+-- RestoreHeldBoulders — puts saved boulders back in the same hands when a run continues
+---@param isContinued boolean
+---@function
+function BOULDER:RestoreHeldBoulders(isContinued)
+    local runSave = isContinued and POR:RunSave()
+    if not runSave or not runSave.__POR_HeldBoulders then return end
+
+    for i = 0, game:GetNumPlayers() - 1 do
+        local record = runSave.__POR_HeldBoulders[tostring(i)]
+        if record then
+            local player = Isaac.GetPlayer(i)
+            local pData = player:GetData()
+            pData.POR_HoldingBoulder = true
+            pData.POR_HoldingBoulderKind = record.Kind
+            pData.POR_HoldingBoulderSheet = record.Sheet
+            pData.POR_HoldingBoulderVariant = record.Variant
+            BOULDER:RestoreHeldBoulderVisual(player)
+        end
+    end
+    runSave.__POR_HeldBoulders = nil
+end
+
+-- PutDown — sets the held boulder back on the floor as a pickup
+---@param player EntityPlayer
+---@function
+function BOULDER:PutDown(player)
+    local pData = player:GetData()
+    BOULDER:SpawnBoulderOfKind(player.Position, player, pData.POR_HoldingBoulderKind)
+    pData.POR_HoldingBoulder = false
+    pData.POR_BoulderFrameCount = 0
+    pData.POR_BoulderRelift = nil
+end
+
+-- PostPlayerUpdate — handles throw-on-shoot, re-playing the carry animation, and letting go when something else is lifted
 ---@param player EntityPlayer
 ---@function
 function BOULDER:PostPlayerUpdate(player)
     local pData = player:GetData()
     if not pData.POR_BoulderFrameCount then pData.POR_BoulderFrameCount = 0 end
+    if pData.POR_HoldingBoulder and isHoldingOther(player) then BOULDER:PutDown(player) end
 
     if pData.POR_HoldingBoulder then
-        local isShooting = player:GetShootingJoystick():Length() > 1e-3
+        local isShooting = not isBodyWaiting(player) and player:GetShootingJoystick():Length() > 1e-3
 
         if isShooting then
             if pData.POR_BoulderFrameCount > 9 then
@@ -680,9 +772,20 @@ function BOULDER:OnPlayerDamaged(entity)
     end
 end
 
+-- Sets a held boulder down when an item that fills the hands is used
+local function setDownForItem(player, playHideAnim)
+    if not player:GetData().POR_HoldingBoulder then return end
+    BOULDER:PutDown(player)
+    if playHideAnim then
+        player:AnimatePickup(Sprite(), false, "HideItem")
+    else
+        player:StopExtraAnimation()
+    end
+end
+
 -- Exposed on POR for item use callbacks registered in nehemiahscripts/callbacks.lua
-POR.stopHoldingRock = function(_, _, _, player) BOULDER:StopHolding(player) end
-POR.stopHoldingHideAnim = function(_, _, _, player) BOULDER:StopHolding(player, true) end
+POR.stopHoldingRock = function(_, _, _, player) setDownForItem(player) end
+POR.stopHoldingHideAnim = function(_, _, _, player) setDownForItem(player, true) end
 
 -- HideRocksOnTrapdoor — drops all held boulders when any player enters a trapdoor
 ---@function

@@ -43,7 +43,7 @@ if EID then
     EID:addBirthright(POR.PlayerTypes.CONDEMNED, "{{SoulofNehemiah}} {{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra becomes {{Collectible" .. POR.Items.BOOK_OF_NEHEMIAH .. "}} Book of Nehemiah#Let loose the chains of fate and reclaim your rightful glory", "The Condemned")
 
     -- Active Items
-    EID:addCollectible(POR.Items.HAPPY_HOUR, "{{ArrowUp}} All stats up +10% for the current room#Isaac also gets the effect of a random worm trinket for the room", "Happy Hour")
+    EID:addCollectible(POR.Items.HAPPY_HOUR, "{{ArrowUp}} All stats up +10% for the current room#Isaac also gets the effect of a random worm trinket for the room#Stacks with repeated uses", "Happy Hour")
     EID:addCollectible(POR.Items.NEHEMIAHS_HAMMER, "Gives Isaac a one-use melee weapon#Breaking rocks with the hammer dislodges chunks of stone that Isaac can throw at enemies", "Nehemiah's Hammer")
     EID:addCollectible(POR.Items.GOLD_BRICK, "For the current room, Isaac shoots golden rock tears#50% chance to turn hit enemies to gold like {{Collectible202}} Midas' Touch, making them drop coins", "Gold Brick")
     EID:addCollectible(POR.Items.BOOK_OF_EZRA, "Summons a ray of moonlight in the current room#{{ArrowUp}} Walking into it grants up to +50% all stats, fading over time#{{Shop}} As The Condemned in a shop, raids it instead: clears the stock and summons Greed (once per floor)#{{Indent}} Killing Greed spawns a trapdoor to the {{Collectible602}} Member Card shop", "Book of Ezra")

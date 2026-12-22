@@ -34,9 +34,12 @@ function CHISEL.OnGameStarted()
     TaintedTreasure:AddTaintedTreasure(POR.Items.NEHEMIAHS_HAMMER, NEHEMIAHSCHISEL_ITEM_ID)
 end
 
--- Hands the player the knife and keeps it until the room changes
+-- Hands the player the knife until the room changes; a second use while the knife is already out does nothing more
 function POR:NehemiahsChiselUse(item, rng, player)
     if not TaintedTreasure then return end
+    if chiselOwner and chiselOwner:Exists() and GetPtrHash(chiselOwner) == GetPtrHash(player) then
+        return { Discharge = true, Remove = false, ShowAnim = true }
+    end
 
     chiselOwner = player
 
@@ -99,15 +102,14 @@ local ROCK_CHECK_OFFSETS = {
     Vector(0, -20),
 }
 
--- Shatters every breakable rock a chisel knife overlaps, since the chisel cuts through stone rather than swinging at it
+-- Shatters every breakable rock a chisel knife overlaps, rolling a drop only when the rock really breaks so blocks and rubble never pay out again
 local function shatterRocks(player, knife)
     local room = game:GetRoom()
     for _, offset in ipairs(ROCK_CHECK_OFFSETS) do
         local index = room:GetGridIndex(knife.Position + offset)
         local gridEntity = room:GetGridEntity(index)
         if gridEntity and gridEntity:ToRock() and gridEntity.CollisionClass ~= GridCollisionClass.COLLISION_NONE then
-            gridEntity:Destroy(true)
-            rollRockDrop(player, room:GetGridPosition(index))
+            if gridEntity:Destroy(true) then rollRockDrop(player, room:GetGridPosition(index)) end
         end
     end
 end

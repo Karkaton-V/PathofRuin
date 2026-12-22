@@ -21,7 +21,8 @@ local LUCK_ROOMS = {
 local SS_SHOP_VARIANTS = {}
 for _, bracket in ipairs(LUCK_ROOMS) do SS_SHOP_VARIANTS[bracket.variant] = true end
 
-local ssShopGfx = nil -- built on demand because the StageAPI constructors only exist once it has loaded
+POR.SecretShopDressers = POR.SecretShopDressers or {}
+POR.SecretShopEntityOverrides = POR.SecretShopEntityOverrides or {}
 local ssShopDoors = {} -- per slot { sprite, wasOpen } for the doors in the room, rebuilt on every room change
 
 local SS_SHOP_DOOR_ANM2 = "gfx/grid/SS Shop Door.anm2"
@@ -34,23 +35,11 @@ local DOOR_ROTATION = {
     [Direction.RIGHT] = 90,
 }
 
--- Registers the room file and builds the backdrop and rocks for the shop, as neither loads unaided
+-- Registers the Super Secret Shop room file, which does not load unaided
 function POR.BookofNehemiahLoadRooms()
     if type(RoomConfig) == "table" and type(RoomConfig.LoadStb) == "function" then
         RoomConfig.LoadStb(StbType.SPECIAL_ROOMS, 0, ROOMS_FILE)
     end
-
-    if not StageAPI then return end
-
-    local backdrop = StageAPI.BackdropHelper({
-        Walls = { "1" },
-        NFloors = { "nfloor" },
-    }, "gfx/backdrop/ssshop_", ".png")
-
-    local grids = StageAPI.GridGfx()
-    grids:SetRocks("gfx/grid/rocks_ssshop.png")
-
-    ssShopGfx = StageAPI.RoomGfx(backdrop, grids)
 end
 
 -- True when the current room is one of the swapped in Super Secret Shop layouts
@@ -118,14 +107,21 @@ local function getDoorSprite(door)
     return data
 end
 
+-- Lets compat files swap entities in the Super Secret Shop layouts as they spawn, such as Greed for Charity under God's Gambit
+function POR:BookofNehemiahShopEntity(entityType, variant, subType, gridIndex, seed)
+    if not inSecretShop() then return end
+    for _, override in ipairs(POR.SecretShopEntityOverrides) do
+        local replacement = override(entityType, variant, subType)
+        if replacement then return replacement end
+    end
+end
+
 -- Dresses the Super Secret Shop and fixes up the contents whenever it is entered
 function POR.BookofNehemiahNewRoom()
     ssShopDoors = {}
     if not inSecretShop() then return end
 
-    if StageAPI and ssShopGfx then
-        StageAPI.ChangeRoomGfx(ssShopGfx)
-    end
+    for _, dress in ipairs(POR.SecretShopDressers) do dress() end
 
     restockSecretShop()
 end
@@ -187,7 +183,7 @@ local function clearRoomSaveState(desc)
     end
 end
 
--- Rewrites the descriptor to the luck matched layout and fades back into it, as Andromeda does
+-- Rewrites the descriptor to the luck matched layout and fades back into it, clearing the surprise miniboss flag that would load Greed over it
 local function replaceShopWithSecretShop(player)
     if type(RoomConfig) ~= "table" or type(RoomConfig.GetRoomByStageTypeAndVariant) ~= "function" then return false end
 
@@ -200,6 +196,7 @@ local function replaceShopWithSecretShop(player)
     if not data then return false end
 
     desc.Data = data
+    desc.Flags = desc.Flags & ~RoomDescriptor.FLAG_SURPRISE_MINIBOSS
     desc.VisitedCount = 0
     desc.Clear = false
     desc.ClearCount = 0

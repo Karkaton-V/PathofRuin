@@ -54,6 +54,64 @@ function POR:TaintedNehemiahInit(player)
     CustomHealthAPI.Library.AddHealth(player, POR.CementHeart.KEY, POR.CementHeart.MAX_HP) -- replaces the vanilla armor players.xml no longer grants
 end
 
+-- Gives Nehemiah a Bombs Are Key pill at the start of each new run once the BET4 T3ST reward is earned, outside challenges
+function POR.NehemiahStartingPill(_, isContinued)
+    if isContinued or Isaac.GetChallenge() ~= Challenge.CHALLENGE_NULL then return end
+    if not (POR.AchievementUnlocked and POR.AchievementUnlocked("POR_NehemiahPill")) then return end
+
+    for i = 0, game:GetNumPlayers() - 1 do
+        local player = Isaac.GetPlayer(i)
+        if player:GetPlayerType() == NEHEMIAH_TYPE then
+            player:AddPill(game:GetItemPool():ForceAddPillEffect(PillEffect.PILLEFFECT_BOMBS_ARE_KEYS))
+        end
+    end
+end
+
+-- Puts the character anm2 and costume back a frame after a reroll item such as D4 or D100 rebuilds the player's costumes
+function POR.NehemiahRestoreAfterReroll(_, _, _, player)
+    POR.scrum_master_schedule.Schedule(1, function()
+        if not player or not player:Exists() then return end
+
+        local playerType = player:GetPlayerType()
+        local costume, anm2
+        if playerType == NEHEMIAH_TYPE then
+            costume, anm2 = NEHEMIAH_COSTUME, "gfx/characters/nehemiah.anm2"
+        elseif playerType == TAINTED_NEHEMIAH_TYPE then
+            costume, anm2 = NEHEMIAHB_COSTUME, "gfx/characters/nehemiahb.anm2"
+        else
+            return
+        end
+
+        local sprite = player:GetSprite()
+        if sprite:GetFilename() ~= anm2 then sprite:Load(anm2, true) end
+        player:TryRemoveNullCostume(costume)
+        player:AddNullCostume(costume)
+    end)
+end
+
+local HAIR_COSTUMES = {}
+if NEHEMIAH_TYPE and NEHEMIAH_TYPE > 0 then HAIR_COSTUMES[NEHEMIAH_TYPE] = NEHEMIAH_COSTUME end
+if TAINTED_NEHEMIAH_TYPE and TAINTED_NEHEMIAH_TYPE > 0 then HAIR_COSTUMES[TAINTED_NEHEMIAH_TYPE] = NEHEMIAHB_COSTUME end
+POR.NehemiahHairCostumes = HAIR_COSTUMES
+
+-- True when the player wears the given null costume
+local function wearsNullCostume(player, costume)
+    for _, desc in ipairs(player:GetCostumeSpriteDescs()) do
+        local config = desc:GetItemConfig()
+        if config.Type == ItemType.ITEM_NULL and config.ID == costume then return true end
+    end
+    return false
+end
+
+-- Puts Nehemiah's hair costume back whenever an item costume, a continue or another mod's costume wipe strips it
+function POR.NehemiahKeepHair(_, player)
+    if player.FrameCount % 15 ~= 0 then return end
+    local costume = HAIR_COSTUMES[player:GetPlayerType()]
+    if costume and costume > 0 and not wearsNullCostume(player, costume) then
+        player:AddNullCostume(costume)
+    end
+end
+
 -- True for the two layers that carry the body art, which is all the Lost curse repaints
 local function isSkinLayer(layer)
     local name = layer:GetName():lower()

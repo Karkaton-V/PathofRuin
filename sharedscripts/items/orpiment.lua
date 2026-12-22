@@ -25,6 +25,15 @@ local GAS_CLOUD_SPAWN_CHANCE = 0.33
 local GAS_IGNITE_RADIUS = 120
 local GAS_IGNITE_DAMAGE_MULT = 2
 local GAS_IGNITE_VISUAL = EffectVariant.BOMB_EXPLOSION
+local GAS_TOUCH_RADIUS = 40 * GAS_CLOUD_SCALE
+
+local FIRE_EFFECTS = {
+    [EffectVariant.BLUE_FLAME] = true,
+    [EffectVariant.HOT_BOMB_FIRE] = true,
+    [EffectVariant.RED_CANDLE_FLAME] = true,
+    [EffectVariant.FIRE_JET] = true,
+    [EffectVariant.FIRE_WAVE] = true,
+}
 
 local gasClouds = {} -- keyed by the InitSeed on the cloud effect: { entity, owner, damage }
 
@@ -36,15 +45,26 @@ function POR.OrpimentClearPoisonedOnNewRoom(_)
     gasClouds = {}
 end
 
--- True if the entity counts as fire for igniting a gas cloud: currently burning, or a Fire Mind / TEAR_BURN tear
+-- True if the entity counts as fire for igniting a gas cloud: something burning, a lit fireplace, or a Fire Mind / TEAR_BURN tear
 local function isFireSource(ent)
     if ent:HasEntityFlags(EntityFlag.FLAG_BURN) then return true end
+    if ent.Type == EntityType.ENTITY_FIREPLACE then return ent.HitPoints > 1 end
 
     local tear = ent:ToTear()
     if tear and (tear.Variant == TearVariant.FIRE_MIND or tear:HasTearFlags(TearFlags.TEAR_BURN)) then
         return true
     end
 
+    return false
+end
+
+-- True if a flame effect overlaps the position, searched by type since FindInRadius never returns flames
+local function isFlameTouching(position)
+    for variant in pairs(FIRE_EFFECTS) do
+        for _, flame in ipairs(Isaac.FindByType(EntityType.ENTITY_EFFECT, variant)) do
+            if flame.Position:Distance(position) <= GAS_TOUCH_RADIUS + flame.Size then return true end
+        end
+    end
     return false
 end
 
@@ -68,8 +88,8 @@ function POR.OrpimentUpdateGasClouds(_)
         if not record.entity:Exists() or record.entity.FrameCount >= GAS_CLOUD_LIFETIME_FRAMES then
             gasClouds[initSeed] = nil
         else
-            local ignited = false
-            for _, ent in ipairs(Isaac.FindInRadius(record.entity.Position, record.entity.Size, EntityPartition.ENEMY | EntityPartition.TEAR)) do
+            local ignited = isFlameTouching(record.entity.Position)
+            for _, ent in ipairs(Isaac.FindInRadius(record.entity.Position, GAS_TOUCH_RADIUS, EntityPartition.ENEMY | EntityPartition.TEAR)) do
                 if isFireSource(ent) then
                     ignited = true
                     break

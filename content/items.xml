@@ -31,7 +31,7 @@
     <passive  id="20" name="Ammoniac" gfx="ammoniac.png" description="Keeper's Bane" quality="4" />
 
     <!-- Compat -->
-    <active   id="21" name="Nehemiah's Chisel" gfx="nehemiahs_chisel.png" description="I Can Fix It!" quality="3" maxcharges="180" chargetype="timed"/>
+    <active   id="21" name="Nehemiah's Chisel" gfx="nehemiahs_chisel.png" description="I Can Fix It!" quality="3" maxcharges="1"/>
 
 </items>
 

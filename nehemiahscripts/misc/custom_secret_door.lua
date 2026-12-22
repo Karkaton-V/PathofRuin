@@ -111,6 +111,20 @@ local function getDoorState(door)
     return data
 end
 
+-- Breaks a hidden door open without bombs, running the custom reveal where the door is gated and the vanilla break otherwise
+function SECRET_DOOR.ForceOpen(door, source)
+    if shouldSkinDoor(door) then
+        local data = getDoorState(door)
+        if data.needsGating then
+            data.oneShotArmed = true
+            data.bombHits = 1
+            data.sprite:Play("BreakingOpen", true)
+        end
+        return
+    end
+    door:TryBlowOpen(true, source)
+end
+
 -- Arms any nearby gated door while a one-shot bomb is still live, since the bomb entity is gone by the time the explosion effect spawns
 function SECRET_DOOR.OnBombUpdate(_, bomb)
     local isOneShot = false

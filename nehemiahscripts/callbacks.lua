@@ -3,8 +3,13 @@
 -- Characters
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_INIT,     POR.NehemiahInit)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_INIT,     POR.TaintedNehemiahInit)
+POR:AddCallback(ModCallbacks.MC_POST_GAME_STARTED,    POR.NehemiahStartingPill)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE,   POR.NehemiahLostSkin)
+POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE,   POR.NehemiahKeepHair)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,     POR.OldWardrobeCompat.RegisterDefaults)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_RENDER,   POR.NehemiahLostSheet)
+POR:AddCallback(ModCallbacks.MC_USE_ITEM,             POR.NehemiahRestoreAfterReroll, CollectibleType.COLLECTIBLE_D4)
+POR:AddCallback(ModCallbacks.MC_USE_ITEM,             POR.NehemiahRestoreAfterReroll, CollectibleType.COLLECTIBLE_D100)
 POR:AddCallback(ModCallbacks.MC_POST_ADD_COLLECTIBLE, POR.OnAddCollectibleBirthrightSwap)
 
 -- Active item uses
@@ -29,6 +34,8 @@ POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE, POR.ROCKTABLE.PostPlayerUpda
 POR:AddCallback(ModCallbacks.MC_POST_ENTITY_TAKE_DMG, POR.ROCKTABLE.OnPlayerDamaged, EntityType.ENTITY_PLAYER)
 POR:AddCallback(ModCallbacks.MC_POST_UPDATE,        POR.ROCKTABLE.HideRocksOnTrapdoor)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.ROCKTABLE.RestorePersistentBoulders)
+POR:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT,      POR.ROCKTABLE.SaveHeldBoulders)
+POR:AddCallback(ModCallbacks.MC_POST_GAME_STARTED,  POR.ROCKTABLE.RestoreHeldBoulders)
 -- Wrapped since RestoreHeldBoulderVisual is colon-defined but ForEachPlayer calls func(player, i) directly
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, function()
     POR:ForEachPlayer(function(player) POR.ROCKTABLE:RestoreHeldBoulderVisual(player) end)
@@ -54,9 +61,16 @@ POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.NehemiahHammerEvaluateCa
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE, POR.NehemiahHammerSwapSprite)
 POR:AddCallback(ModCallbacks.MC_POST_UPDATE,        POR.NehemiahHammerUpdate)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.NehemiahHammerNewRoom)
+POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG,     POR.NehemiahHammerTakeDamage)
+
+-- Nehemiah's Hammer synergies
+POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.HammerSynergies.OnNewRoom)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.HammerSynergies.ClearTintedBreaks)
+POR:AddCallback(ModCallbacks.MC_POST_GRID_ROCK_DESTROY, POR.HammerSynergies.OnRockDestroyed)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,   POR.HammerSynergies.OnLockedChestInit, PickupVariant.PICKUP_LOCKEDCHEST)
 
 -- Book of Ezra; the death hook is filtered to the raid boss type, read here since compat files may have swapped it
-POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,        POR.BookofEzraGreedDeath, POR.ShopRaid.Boss.Type)
+POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,        POR.BookofEzraGreedDeath)
 POR:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN, POR.BookofEzraGraveEntity)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,        POR.BookofEzraNewLevel)
 
@@ -66,7 +80,8 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, POR.BetaTimer.OnNewLevel)
 POR:AddCallback(ModCallbacks.MC_POST_UPDATE,    POR.BetaTimer.OnUpdate)
 
 -- Book of Nehemiah
-POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,              POR.BookofNehemiahGreedDeath, POR.ShopRaid.Boss.Type)
+POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,              POR.BookofNehemiahGreedDeath)
+POR:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN,       POR.BookofNehemiahShopEntity)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.BookofNehemiahLoadRooms)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,               POR.BookofNehemiahNewRoom)
 POR:AddCallback(ModCallbacks.MC_PRE_GRID_ENTITY_DOOR_RENDER, POR.BookofNehemiahDoorRender)
@@ -94,7 +109,7 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,     POR.GoldBrickClearAll)
 POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.GoldenAppleTakeDamage, EntityType.ENTITY_PLAYER)
 
 -- Happy Hour
-POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE, POR.HappyHourEvaluateCache)
+POR:AddPriorityCallback(ModCallbacks.MC_EVALUATE_CACHE, CallbackPriority.LATE, POR.HappyHourEvaluateCache)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,  POR.HappyHourClearAll)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, POR.HappyHourClearAll)
 
@@ -124,7 +139,7 @@ POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.WoolenBlanketEvaluateCac
 POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,     POR.WoolenBlanketNewLevel)
 
 -- The Memoir
-POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.MemoirEvaluateCache, POR.MEMOIR_CACHE_FLAGS)
+POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,     POR.MemoirEvaluateCache)
 POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE, POR.MemoirRefreshAura)
 
 -- Trinkets
@@ -180,6 +195,7 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,               POR.SecretDoor.OnN
 
 -- Sealed status effect
 POR:AddCallback(ModCallbacks.MC_NPC_UPDATE, POR.Sealed.OnNpcUpdate)
+POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.Sealed.OnPlayerTakeDamage, EntityType.ENTITY_PLAYER)
 
 -- Secret Room Challenge
 POR:AddCallback(ModCallbacks.MC_POST_NPC_INIT,     POR.SecretRoomChallenge.OnNpcInit)
@@ -194,3 +210,22 @@ POR:AddCallback(ModCallbacks.MC_USE_ITEM,          POR.NehemiahsChiselUse, POR.I
 POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,    POR.NehemiahsChisel.OnEvaluateCache, CacheFlag.CACHE_WEAPON)
 POR:AddCallback(ModCallbacks.MC_POST_KNIFE_UPDATE, POR.NehemiahsChisel.OnKnifeUpdate)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,     POR.NehemiahsChisel.OnNewRoom)
+
+-- Fiend Folio compat
+table.insert(POR.SecretDoor.OneShotBombTests, POR.FiendFolioCompat.CopperBombTest)
+table.insert(POR.RaidRewardOverrides,         POR.FiendFolioCompat.GolemSubwayRaidReward)
+table.insert(POR.ROCKTABLE.SheetOverrides,    POR.FiendFolioCompat.BoulderSheet)
+table.insert(POR.HappyHourWormSources,        POR.FiendFolioCompat.HappyHourWorms)
+table.insert(POR.HappyHourExtraWorms,         POR.FiendFolioCompat.HappyHourKingWorm)
+
+-- AshMod compat
+table.insert(POR.HappyHourOnUse,           POR.AshModCompat.HappyHourEarworm)
+table.insert(POR.ROCKTABLE.HandsFullTests, POR.AshModCompat.IsHoldingGloop)
+
+-- StageAPI compat (Super Secret Shop backdrop and rocks)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.BuildSecretShopGfx)
+table.insert(POR.SecretShopDressers, POR.StageAPICompat.DressSecretShop)
+
+-- God's Gambit compat (Charity in place of Greed)
+table.insert(POR.ShopRaid.BossOverrides,      POR.GodsGambitCompat.RaidBoss)
+table.insert(POR.SecretShopEntityOverrides,   POR.GodsGambitCompat.SecretShopEntity)

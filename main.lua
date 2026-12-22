@@ -59,6 +59,7 @@ include("nehemiahscripts.items.happy_hour")
 include("nehemiahscripts.items.golden_apple")
 include("nehemiahscripts.items.woolen_blanket")
 include("nehemiahscripts.items.nehemiahs_hammer")
+include("nehemiahscripts.items.hammer_synergies")
 include("nehemiahscripts.items.pistanthrophobia")
 include("nehemiahscripts.items.cursed_ring")
 include("nehemiahscripts.items.holy_smokes")
@@ -69,7 +70,10 @@ include("nehemiahscripts.items.masons")
 
 -- Loaded after the files they hook into, so the bomb tests, raid reward override and raid boss swap attach to tables that already exist
 include("sharedscripts.compat.fiendfolio")
+include("sharedscripts.compat.ashmod")
+include("sharedscripts.compat.stageapi")
 include("sharedscripts.compat.godsgambit")
+include("sharedscripts.compat.old_wardrobe")
 include("nehemiahscripts.compat.nehemiahs_chisel")
 
 -- The nehemiah_ and nehemiaht_ console commands that toggle completion marks

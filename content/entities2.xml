@@ -14,17 +14,17 @@
 
     <!-- Rocks -->
     <!-- shadowSize matches collisionRadius, so each shadow reads as that boulder's hitbox -->
-    <entity name="Throwing Boulder"             anm2path="rock_pickup.anm2"  id="1000" variant="3556"
+    <entity name="PoR Throwing Boulder"             anm2path="rock_pickup.anm2"  id="1000" variant="3556"
         collisionRadius="13" shadowSize="13" friction="1" collisionMass="3" numGridCollisionPoints="12" />
-    <entity name="Throwing Boulder (Tinted)"    anm2path="rock_pickup.anm2"  id="1000" variant="3557"
+    <entity name="PoR Throwing Boulder (Tinted)"    anm2path="rock_pickup.anm2"  id="1000" variant="3557"
         collisionRadius="13" shadowSize="13" friction="1" collisionMass="3" numGridCollisionPoints="12" />
-    <entity name="Throwing Boulder (Golden)"    anm2path="rock_pickup.anm2"  id="1000" variant="3558"
+    <entity name="PoR Throwing Boulder (Golden)"    anm2path="rock_pickup.anm2"  id="1000" variant="3558"
         collisionRadius="13" shadowSize="13" friction="1" collisionMass="3" numGridCollisionPoints="12" />
-    <entity name="Holding Boulder"              anm2path="rock_tear.anm2"    id="1000" variant="3559"
+    <entity name="PoR Holding Boulder"              anm2path="rock_tear.anm2"    id="1000" variant="3559"
         collisionRadius="13" shadowSize="13" friction="1" collisionMass="3" numGridCollisionPoints="12" />
-    <entity name="Holding Boulder (Tinted)"     anm2path="rock_tear.anm2"    id="1000" variant="3560"
+    <entity name="PoR Holding Boulder (Tinted)"     anm2path="rock_tear.anm2"    id="1000" variant="3560"
         collisionRadius="13" shadowSize="13" friction="1" collisionMass="3" numGridCollisionPoints="12" />
-    <entity name="Holding Boulder (Golden)"     anm2path="rock_tear.anm2"    id="1000" variant="3561"
+    <entity name="PoR Holding Boulder (Golden)"     anm2path="rock_tear.anm2"    id="1000" variant="3561"
         collisionRadius="13" shadowSize="13" friction="1" collisionMass="3" numGridCollisionPoints="12" />
 
 
