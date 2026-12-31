@@ -86,8 +86,9 @@ function POR:UnlockMet(requiresList)
     return true
 end
 
--- AND-checks the mark flags on a definition and the prerequisite achievement together, since a challenge reward is gated on an achievement no mark ever sets
+-- True once the definition's own achievement is unlocked, however it was earned; otherwise AND-checks the mark flags and the prerequisite achievement, since a challenge reward is gated on an achievement no mark ever sets
 function POR:UnlockDefMet(def)
+    if def.Achievement and POR.AchievementUnlocked and POR.AchievementUnlocked(def.Achievement) then return true end
     if def.Requires and not POR:UnlockMet(def.Requires) then return false end
     if def.RequiresAchievement and not (POR.AchievementUnlocked and POR.AchievementUnlocked(def.RequiresAchievement)) then return false end
     return true
@@ -164,9 +165,9 @@ local NEHEMIAH_COMPLETION_FLAGS = {
     "UltraGreed_Hard", "UltraGreedier_Hard",
 }
 
--- True once every Nehemiah-track unlock above has been earned; drives the Cement Heart Soul Heart replacement chance in cement_heart.lua
+-- True once every Nehemiah-track unlock above has been earned, or its Cement Hearts achievement is unlocked; drives the Cement Heart Soul Heart replacement chance in cement_heart.lua
 function POR:IsNehemiahTrackComplete()
-    return POR:UnlockMet(NEHEMIAH_COMPLETION_FLAGS)
+    return POR:UnlockMet(NEHEMIAH_COMPLETION_FLAGS) or (POR.AchievementUnlocked ~= nil and POR.AchievementUnlocked("POR_Cement"))
 end
 --#endregion
 

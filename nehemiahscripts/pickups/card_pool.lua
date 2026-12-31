@@ -81,8 +81,10 @@ local CARD_ACHIEVEMENT_REQUIRES = {
     [POR.OtherCards.MISPRINTED_HIEROPHANT_ID] = "POR_MHierophant",
 }
 
--- True if `id` clears both gates: every required flag set, and the prerequisite achievement earned where it names one
+-- True if the card's own achievement is unlocked, or if `id` clears both gates: every required flag set, and the prerequisite achievement earned where it names one
 local function isCardUnlocked(id)
+    local unlockDef = POR.CardUnlockAchievements[id]
+    if unlockDef and POR.AchievementUnlocked and POR.AchievementUnlocked(unlockDef.Achievement) then return true end
     local achievement = CARD_ACHIEVEMENT_REQUIRES[id]
     if achievement and not (POR.AchievementUnlocked and POR.AchievementUnlocked(achievement)) then return false end
 
