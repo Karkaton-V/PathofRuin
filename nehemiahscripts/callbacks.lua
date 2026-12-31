@@ -11,6 +11,9 @@ POR:AddCallback(ModCallbacks.MC_POST_PLAYER_RENDER,   POR.NehemiahLostSheet)
 POR:AddCallback(ModCallbacks.MC_USE_ITEM,             POR.NehemiahRestoreAfterReroll, CollectibleType.COLLECTIBLE_D4)
 POR:AddCallback(ModCallbacks.MC_USE_ITEM,             POR.NehemiahRestoreAfterReroll, CollectibleType.COLLECTIBLE_D100)
 POR:AddCallback(ModCallbacks.MC_POST_ADD_COLLECTIBLE, POR.OnAddCollectibleBirthrightSwap)
+POR:AddCallback(ModCallbacks.MC_PRE_FAMILIAR_COLLISION, POR.RockSpiderCollision, FamiliarVariant.BLUE_SPIDER)
+POR:AddPriorityCallback(ModCallbacks.MC_EVALUATE_CACHE, CallbackPriority.LATE, POR.NehemiahDamageMultiplier, CacheFlag.CACHE_DAMAGE)
+POR:AddPriorityCallback(ModCallbacks.MC_EVALUATE_CACHE, CallbackPriority.LATE, POR.TaintedNehemiahStats)
 
 -- Active item uses
 POR:AddCallback(ModCallbacks.MC_USE_ITEM, POR.NehemiahHammerUse, POR.Items.NEHEMIAHS_HAMMER)
@@ -84,6 +87,13 @@ POR:AddCallback(ModCallbacks.MC_POST_NPC_DEATH,              POR.BookofNehemiahG
 POR:AddCallback(ModCallbacks.MC_PRE_ROOM_ENTITY_SPAWN,       POR.BookofNehemiahShopEntity)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.BookofNehemiahLoadRooms)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,               POR.BookofNehemiahNewRoom)
+POR:AddCallback(ModCallbacks.MC_PRE_GET_COLLECTIBLE,         POR.SecretShopPoolFallback)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.AnathemaCompat.SecretShopPool)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.BeckyCompat.SecretShopPool)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.CommunityRemixCompat.SecretShopPool)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.RevelationsCompat.SecretShopPool)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,            POR.SacredDreamsCompat.SecretShopPool)
+POR:AddCallback(ModCallbacks.MC_PRE_BACKDROP_CHANGE,         POR.BookofNehemiahBackdrop)
 POR:AddCallback(ModCallbacks.MC_PRE_GRID_ENTITY_DOOR_RENDER, POR.BookofNehemiahDoorRender)
 POR:AddCallback(ModCallbacks.MC_POST_GRID_ENTITY_DOOR_UPDATE, POR.BookofNehemiahDoorUpdate)
 
@@ -182,6 +192,16 @@ POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE,   POR.RadiantCards.OnPlayerU
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,        POR.RadiantCards.OnNewRoom)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,       POR.RadiantCards.OnNewLevel)
 
+-- Tarot Cloth synergies for the radiant and misprinted cards; the replacement check runs inside the card handlers, the extras after them
+table.insert(POR.CardHandlerReplacements, POR.RadiantTarotCloth.ReplaceCard)
+POR:AddCallback(ModCallbacks.MC_USE_CARD,             POR.RadiantTarotCloth.OnUseCard)
+POR:AddCallback(ModCallbacks.MC_EVALUATE_CACHE,       POR.RadiantTarotCloth.OnEvaluateCache)
+POR:AddCallback(ModCallbacks.MC_POST_PLAYER_UPDATE,   POR.RadiantTarotCloth.OnPlayerUpdate)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,        POR.RadiantTarotCloth.OnNewRoom)
+POR:AddCallback(ModCallbacks.MC_PRE_LEVEL_INIT,       POR.RadiantTarotCloth.OnLevelInit)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,       POR.RadiantTarotCloth.OnNewLevel)
+POR:AddCallback(ModCallbacks.MC_POST_CURSE_EVAL,      POR.RadiantTarotCloth.OnCurseEval)
+
 -- Runes (Soul of Nehemiah)
 POR:AddCallback(ModCallbacks.MC_USE_CARD, POR.SoulOfNehemiahUse, POR.Cards.SOUL_OF_NEHEMIAH)
 
@@ -215,17 +235,67 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,     POR.NehemiahsChisel.OnNewRoom
 table.insert(POR.SecretDoor.OneShotBombTests, POR.FiendFolioCompat.CopperBombTest)
 table.insert(POR.RaidRewardOverrides,         POR.FiendFolioCompat.GolemSubwayRaidReward)
 table.insert(POR.ROCKTABLE.SheetOverrides,    POR.FiendFolioCompat.BoulderSheet)
+table.insert(POR.ROCKTABLE.SpriteVariantOverrides, POR.FiendFolioCompat.SubwayStoneVariant)
 table.insert(POR.HappyHourWormSources,        POR.FiendFolioCompat.HappyHourWorms)
 table.insert(POR.HappyHourExtraWorms,         POR.FiendFolioCompat.HappyHourKingWorm)
+POR:AddCallback(ModCallbacks.MC_PRE_SLOT_COLLISION, POR.FiendFolioCompat.MiningMachineStone)
+POR:AddCallback(ModCallbacks.MC_POST_EFFECT_UPDATE, POR.FiendFolioCompat.CrushingAnxietyStone)
+table.insert(POR.HammerSynergies.ImpactDamageMultipliers, POR.FiendFolioCompat.BigRockStoneDamage)
+
+-- Epiphany compat
+table.insert(POR.HammerSynergies.ImpactHooks,     POR.EpiphanyCompat.AncientMarkCollapse)
+table.insert(POR.ROCKTABLE.TintedPickupOverrides, POR.EpiphanyCompat.DarkRockTintedPickup)
 
 -- AshMod compat
 table.insert(POR.HappyHourOnUse,           POR.AshModCompat.HappyHourEarworm)
 table.insert(POR.ROCKTABLE.HandsFullTests, POR.AshModCompat.IsHoldingGloop)
 
--- StageAPI compat (Super Secret Shop backdrop and rocks)
-POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.BuildSecretShopGfx)
-table.insert(POR.SecretShopDressers, POR.StageAPICompat.DressSecretShop)
+-- StageAPI compat (leaves the Super Secret Shop backdrop alone)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.RegisterCallbacks)
 
 -- God's Gambit compat (Charity in place of Greed)
 table.insert(POR.ShopRaid.BossOverrides,      POR.GodsGambitCompat.RaidBoss)
 table.insert(POR.SecretShopEntityOverrides,   POR.GodsGambitCompat.SecretShopEntity)
+-- Epiphany compat (Woolen Cap, Broken Pillar, Rotten Core, Geocache, Tarnished Judas angel form)
+POR:AddPriorityCallback(ModCallbacks.MC_POST_ENTITY_TAKE_DMG, CallbackPriority.LATE, POR.EpiphanyCompat.WoolenCapSheepIFrames, EntityType.ENTITY_FAMILIAR)
+POR:AddPriorityCallback(ModCallbacks.MC_POST_NEW_ROOM, CallbackPriority.LATE + 2, POR.EpiphanyCompat.PillarsToSuperSpecial)
+POR:AddCallback(ModCallbacks.MC_POST_GRID_ROCK_DESTROY, POR.EpiphanyCompat.PillarRockDestroy)
+POR:AddCallback(ModCallbacks.MC_POST_UPDATE, POR.EpiphanyCompat.PillarRockWatch)
+POR:AddCallback(ModCallbacks.MC_NPC_UPDATE, POR.EpiphanyCompat.AppleMaggotLand, EntityType.ENTITY_SMALL_MAGGOT)
+POR:AddPriorityCallback(ModCallbacks.MC_PRE_PLAYER_ADD_HEARTS, CallbackPriority.IMPORTANT, POR.EpiphanyCompat.JudasRestoreBrokenHearts, AddHealthType.BROKEN)
+POR:AddCallback(ModCallbacks.MC_POST_PLAYER_ADD_HEARTS, POR.EpiphanyCompat.JudasRestoreCleanup, AddHealthType.BROKEN)
+table.insert(POR.GoldenAppleOnTrigger,     POR.EpiphanyCompat.GoldenAppleMaggots)
+table.insert(POR.ROCKTABLE.KindChanceHooks, POR.EpiphanyCompat.GeocacheTintedChance)
+
+-- Andromeda compat (Moon Stone, Euclidean Stone)
+table.insert(POR.ROCKTABLE.TintedHitHooks, POR.AndromedaCompat.MoonStoneTintedStone)
+POR:AddCallback(ModCallbacks.MC_POST_PEFFECT_UPDATE, POR.AndromedaCompat.EuclideanStoneUpdate)
+
+-- Anathema compat (Evidence of Crime)
+POR:AddCallback(ModCallbacks.MC_POST_EFFECT_INIT, POR.AnathemaCompat.EvidenceBoulderInit)
+
+-- BeckyMod compat (Defiled Chalice)
+POR:AddPriorityCallback(ModCallbacks.MC_POST_NPC_DEATH, CallbackPriority.LATE, POR.BeckyCompat.ChaliceRandomCreep)
+
+-- Birthcake: Rebaked compat (both Nehemiahs' cakes and their Mom's Box upgrades)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.BirthcakeCompat.Register)
+POR:AddCallback(ModCallbacks.MC_POST_NPC_INIT, POR.BirthcakeCompat.RockSpiderInit, EntityType.ENTITY_ROCK_SPIDER)
+POR:AddPriorityCallback(ModCallbacks.MC_USE_ITEM, CallbackPriority.EARLY, POR.BirthcakeCompat.BookChargeBack, POR.Items.BOOK_OF_EZRA)
+POR:AddPriorityCallback(ModCallbacks.MC_USE_ITEM, CallbackPriority.EARLY, POR.BirthcakeCompat.BookChargeBack, POR.Items.BOOK_OF_NEHEMIAH)
+POR:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, POR.BirthcakeCompat.RockSpiderSeekFire, FamiliarVariant.BLUE_SPIDER)
+
+-- TBOI Otherside Retempered compat (The Transmitter)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.OthersideCompat.Register)
+
+-- Revelations compat (Wandering Soul, Death Mask, Mirror Bombs, Geode, Cursed Grail, Archaeology)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED,   POR.RevelationsCompat.Register)
+POR:AddCallback(ModCallbacks.MC_NPC_UPDATE,         POR.RevelationsCompat.WanderingSoulNehemiah)
+POR:AddCallback(ModCallbacks.MC_POST_BOMB_UPDATE,   POR.RevelationsCompat.MirrorBombSecretShop)
+POR:AddCallback(ModCallbacks.MC_POST_GRID_ROCK_DESTROY, POR.RevelationsCompat.GeodeTintedRockBreak)
+table.insert(POR.ROCKTABLE.TintedPickupSpawners, POR.RevelationsCompat.GeodeTintedStonePickup)
+table.insert(POR.HappyHourOnUse,                 POR.RevelationsCompat.HappyHourCursedGrail)
+table.insert(POR.ROCKTABLE.PayoutRepeatHooks,    POR.RevelationsCompat.ArchaeologyStonePayout)
+
+-- Sacred Dreams compat (Sleepy Head, Sleepy Beggar, Somnolence tears)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.SacredDreamsCompat.Register)
+POR:AddCallback(ModCallbacks.MC_POST_FIRE_TEAR,   POR.SacredDreamsCompat.BlanketSomnolenceTear)

@@ -24,6 +24,11 @@ local PROJECTILE_DAMAGE = 40
 local PROJECTILE_FRAGMENTS = 3 -- fragments spawned on impact; ordinary tears, no splitting callback attached
 local BOULDER_FALL_SPEED_BEAST = 8
 local HORIZONTAL_THROW_HEIGHT_OFFSET = -10 -- raises the spawn point when thrown mostly left/right
+local FALL_START_HEIGHT = 300
+local FALL_START_SPEED = 4
+local FALL_ACCELERATION = 1.5
+local FALL_STOP_FOLLOW_HEIGHT = 60
+local updateFallingBoulder, spawnBoulderProjectile
 
 -- Boulder kinds: which spritesheet + entity variants each rolls (all 3 share one anm2 each; only ReplaceSpritesheet changes the look, variants exist so ProjectileUpdate can tell them apart)
 BOULDER.KIND_NORMAL = "Normal"
@@ -54,6 +59,7 @@ BOULDER.KIND_DATA = {
 }
 
 BOULDER.SheetOverrides = BOULDER.SheetOverrides or {}
+BOULDER.SpriteVariantOverrides = BOULDER.SpriteVariantOverrides or {}
 BOULDER.HandsFullTests = BOULDER.HandsFullTests or {}
 
 -- Picks the spritesheet for a kind, letting compat files swap it at call time
@@ -92,6 +98,8 @@ local OUTSIDER_TINTED_TABLE = {
 }
 
 local DUST_CLOUD_COUNT = 3 -- puffs left behind wherever a boulder breaks
+
+BOULDER.TintedPickupOverrides = BOULDER.TintedPickupOverrides or {}
 local BODY_LANDED_SPEED = 1 -- Tainted Forgotten's body counts as landed below this speed
 
 -- True when the thrower is one of the two Nehemiahs, who alone get the full boulder behaviour
@@ -249,9 +257,14 @@ function BOULDER:GetStageId()
     if stage == LevelStage.STAGE8 then return 35 end
 end
 
--- Picks the sprite variant to use, honoring special room types, then floor, then a random fallback
+-- Picks the sprite variant to use, honoring compat overrides, then special room types, then floor, then a random fallback
 ---@function
 function BOULDER:GetSpriteVariant()
+    for _, override in ipairs(BOULDER.SpriteVariantOverrides) do
+        local variant = override()
+        if variant then return variant end
+    end
+
     local roomType = game:GetRoom():GetType()
     if BOULDER.ROOMTYPE_TO_VARIANT[roomType] then
         return BOULDER.ROOMTYPE_TO_VARIANT[roomType]
@@ -265,15 +278,26 @@ function BOULDER:GetSpriteVariant()
     return math.random(1, 26) -- unrecognized stage (Void); rooms there take a random appearance anyway
 end
 
--- Rolls a boulder kind: 1% tinted, 5% golden, the rest normal -- untainted Nehemiah gets +5% tinted and +2.5% golden
+BOULDER.KindChanceHooks = BOULDER.KindChanceHooks or {}
+
+-- Rolls a boulder kind: 1% tinted, 5% golden, the rest normal -- untainted Nehemiah gets +5% tinted and +2.5% golden; hooks and the optional multipliers scale both
 ---@param player EntityPlayer?
+---@param tintedMult number?
+---@param goldenMult number?
 ---@function
-function BOULDER:RollKind(player)
+function BOULDER:RollKind(player, tintedMult, goldenMult)
     local tintedChance = TINTED_CHANCE
     local goldenChance = GOLDEN_CHANCE
     if player and player:GetPlayerType() == NEHEMIAH_TYPE then
         tintedChance = tintedChance + NEHEMIAH_TINTED_BONUS
         goldenChance = goldenChance + NEHEMIAH_GOLDEN_BONUS
+    end
+    tintedChance = tintedChance * (tintedMult or 1)
+    goldenChance = goldenChance * (goldenMult or 1)
+    for _, hook in ipairs(BOULDER.KindChanceHooks) do
+        local tMult, gMult = hook(player)
+        tintedChance = tintedChance * (tMult or 1)
+        goldenChance = goldenChance * (gMult or 1)
     end
 
     local roll = math.random()
@@ -400,12 +424,14 @@ function BOULDER:SpawnBoulderOfKind(position, player, kind)
     return boulder
 end
 
--- SpawnBoulder — rolls a kind and spawns the matching boulder pickup effect at a given position
+-- SpawnBoulder — rolls a kind (optionally with scaled tinted/golden odds) and spawns the matching boulder pickup effect at a given position
 ---@param position Vector
 ---@param player EntityPlayer
+---@param tintedMult number?
+---@param goldenMult number?
 ---@function
-function BOULDER:SpawnBoulder(position, player)
-    return BOULDER:SpawnBoulderOfKind(position, player, BOULDER:RollKind(player))
+function BOULDER:SpawnBoulder(position, player, tintedMult, goldenMult)
+    return BOULDER:SpawnBoulderOfKind(position, player, BOULDER:RollKind(player, tintedMult, goldenMult))
 end
 
 -- Runs each frame on ground boulders: fall -> idle -> collect, plus Beast/Crawlspace gravity
@@ -472,22 +498,8 @@ function BOULDER:ThrowBoulder(player, direction)
     end
 
     local kind = player:GetData().POR_HoldingBoulderKind or BOULDER.KIND_NORMAL
-    local kindData = BOULDER.KIND_DATA[kind]
-
-    local boulder = Isaac.Spawn(EntityType.ENTITY_EFFECT, kindData.ProjectileVariant, 0, spawnPos, Vector.Zero, player):ToEffect()
-    boulder.Velocity = Vector.Zero -- movement is fully manual, see ProjectileUpdate
-
-    local data = boulder:GetData()
-    data.POR_Velocity = vel
-    data.POR_BoulderSpawner = EntityRef(player)
-    data.POR_SpriteVariant = BOULDER:GetSpriteVariant()
-    data.POR_BoulderKind = kind
-
-    local sheet = player:GetData().POR_HoldingBoulderSheet or kindSheet(kindData)
-    local sprite = boulder:GetSprite()
-    sprite:ReplaceSpritesheet(0, sheet)
-    sprite:LoadGraphics()
-    sprite:Play("Idle" .. data.POR_SpriteVariant, true)
+    local boulder = spawnBoulderProjectile(spawnPos, player, kind, player:GetData().POR_HoldingBoulderSheet)
+    boulder:GetData().POR_Velocity = vel
 
     SFXManager():Stop(SoundEffect.SOUND_TEARS_FIRE)
     POR.HammerSynergies.OnThrow(boulder, player)
@@ -522,7 +534,18 @@ local function applyGoldenHitEffect(enemy, position, player)
     end
 end
 
--- Tinted boulder impact: splits into 0-2 pickups, each randomly a key, bomb, or soul heart
+BOULDER.TintedPickupSpawners = BOULDER.TintedPickupSpawners or {}
+BOULDER.TintedHitHooks = BOULDER.TintedHitHooks or {}
+BOULDER.PayoutRepeatHooks = BOULDER.PayoutRepeatHooks or {}
+
+local HUGE_SCALE = 2
+local HUGE_DAMAGE = 100
+local HUGE_FRAGMENTS = 6
+local COMPRESSED_SCALE = 1.6
+local COMPRESSED_DAMAGE_MULT = 1.5
+local COMPRESSED_COLOR = Color(0.55, 0.5, 0.5, 1, 0, 0, 0)
+
+-- Tinted boulder impact: splits into 0-2 pickups, each randomly a key, bomb, or soul heart; a spawner hook can take a pickup's place
 ---@param position Vector
 ---@param player EntityPlayer?
 ---@function
@@ -535,27 +558,70 @@ local function applyTintedHitEffect(position, player)
 
     for _ = 1, pickupCount do
         local choice = pickupTable[math.random(1, #pickupTable)]
+        for _, override in ipairs(BOULDER.TintedPickupOverrides) do
+            choice = override(choice, player) or choice
+        end
         local velAngle = math.random() * 360
         local vel = Vector.FromAngle(velAngle) * (math.random() * 6 + 4)
-        Isaac.Spawn(EntityType.ENTITY_PICKUP, choice[1], choice[2], position, vel, player)
+        local handled = false
+        for _, spawner in ipairs(BOULDER.TintedPickupSpawners) do
+            if spawner(choice, position, vel, player) then
+                handled = true
+                break
+            end
+        end
+        if not handled then
+            Isaac.Spawn(EntityType.ENTITY_PICKUP, choice[1], choice[2], position, vel, player)
+        end
     end
 end
 
--- Dispatches the on-hit bonus effect for golden/tinted boulders; no-ops for Normal
+-- Dispatches the on-hit bonus effect for golden/tinted boulders, once plus any extra payouts the repeat hooks grant, then the tinted break hooks once; no-ops for Normal
 ---@param kind string
----@param enemy Entity
+---@param enemy Entity?
 ---@param position Vector
 ---@param player EntityPlayer?
 ---@function
 function BOULDER:ApplyKindHitEffect(kind, enemy, position, player)
-    if kind == BOULDER.KIND_GOLDEN then
-        applyGoldenHitEffect(enemy, position, player)
-    elseif kind == BOULDER.KIND_TINTED then
-        applyTintedHitEffect(position, player)
+    if kind ~= BOULDER.KIND_GOLDEN and kind ~= BOULDER.KIND_TINTED then return end
+
+    local payouts = 1
+    for _, hook in ipairs(BOULDER.PayoutRepeatHooks) do
+        payouts = payouts + (hook(kind, player) or 0)
+    end
+
+    for _ = 1, payouts do
+        if kind == BOULDER.KIND_GOLDEN and enemy then
+            applyGoldenHitEffect(enemy, position, player)
+        elseif kind == BOULDER.KIND_TINTED then
+            applyTintedHitEffect(position, player)
+        end
+    end
+
+    if kind == BOULDER.KIND_TINTED then
+        for _, hook in ipairs(BOULDER.TintedHitHooks) do
+            hook(position, player)
+        end
     end
 end
 
--- Spawns rock fragments (or blue spiders, for Birthright Nehemiah) and removes the boulder
+-- Fires one rock fragment out of a burst; compressed fragments are bigger, darker and hit harder
+local function fireFragment(position, player, compressed)
+    local velAngle = math.random() * 360
+    local vel = Vector.FromAngle(velAngle) * (math.random() * 10 + 6)
+    local fragment = player:FireTear(position, vel)
+
+    fragment.CollisionDamage = player.Damage * 0.75 * (compressed and COMPRESSED_DAMAGE_MULT or 1)
+    fragment:ChangeVariant(TearVariant.ROCK)
+    fragment.FallingSpeed = -8 * (math.random() * 2 - 0.5)
+    fragment.FallingAcceleration = 2 + math.random() * 2
+    if compressed then
+        fragment.Scale = COMPRESSED_SCALE
+        fragment.Color = COMPRESSED_COLOR
+    end
+end
+
+-- Spawns rock fragments (or rock spiders, tinted ones from a tinted stone, for Birthright Nehemiah) and removes the boulder; a huge stone always bursts into compressed fragments
 ---@param boulder EntityEffect
 ---@param player EntityPlayer?
 ---@function
@@ -569,32 +635,105 @@ local function burstBoulder(boulder, player)
         dust:SetTimeout(20)
     end
 
-    if player and isNehemiahWielder(player) then
+    local data = boulder:GetData()
+    if player and data.POR_HugeBoulder then
+        for _ = 1, POR.HammerSynergies.FragmentCount(player, HUGE_FRAGMENTS) do
+            fireFragment(boulder.Position, player, true)
+        end
+    elseif player and isNehemiahWielder(player) then
         local spiderCount = 0
         if player:GetPlayerType() == NEHEMIAH_TYPE and player:HasCollectible(CollectibleType.COLLECTIBLE_BIRTHRIGHT) then
             spiderCount = math.random(0, PROJECTILE_FRAGMENTS)
         end
         local rockCount = POR.HammerSynergies.FragmentCount(player, PROJECTILE_FRAGMENTS - spiderCount)
+        local shell = data.POR_BoulderKind == BOULDER.KIND_TINTED and POR.ROCK_SPIDER_TINTED or POR.ROCK_SPIDER_ROCK
 
         for _ = 1, spiderCount do
             local velAngle = math.random() * 360
             local vel = Vector.FromAngle(velAngle) * (math.random() * 10 + 6)
-            Isaac.Spawn(EntityType.ENTITY_FAMILIAR, FamiliarVariant.BLUE_SPIDER, 0, boulder.Position, vel, player)
+            POR.SpawnRockSpider(boulder.Position, vel, player, shell)
         end
 
         for _ = 1, rockCount do
-            local velAngle = math.random() * 360
-            local vel = Vector.FromAngle(velAngle) * (math.random() * 10 + 6)
-            local fragment = player:FireTear(boulder.Position, vel)
-
-            fragment.CollisionDamage = player.Damage * 0.75
-            fragment:ChangeVariant(TearVariant.ROCK) -- plain rock tear; no callback is hooked to this variant
-            fragment.FallingSpeed = -8 * (math.random() * 2 - 0.5)
-            fragment.FallingAcceleration = 2 + math.random() * 2
+            fireFragment(boulder.Position, player, false)
         end
     end
 
     boulder:Remove()
+end
+
+-- Hits the first vulnerable enemy touching a boulder at a position with the thrown-stone damage and kind effect, then bursts it; true if it hit
+local function strikeEnemyAt(boulder, position, player)
+    local huge = boulder:GetData().POR_HugeBoulder
+    local radius = huge and boulder.Size * HUGE_SCALE or boulder.Size
+    for _, ent in ipairs(Isaac.FindInRadius(position, radius, EntityPartition.ENEMY)) do
+        if ent:IsActiveEnemy() and ent:IsVulnerableEnemy() then
+            local damage = isNehemiahWielder(player) and PROJECTILE_DAMAGE or PROJECTILE_DAMAGE * OUTSIDER_DAMAGE_MULT
+            if huge then damage = HUGE_DAMAGE end
+            damage = POR.HammerSynergies.ImpactDamage(player, damage)
+            ent:TakeDamage(damage, 0, EntityRef(player), 0)
+            POR.HammerSynergies.OnImpact(ent, player, damage)
+            BOULDER:ApplyKindHitEffect(boulder:GetData().POR_BoulderKind, ent, boulder.Position, player)
+            burstBoulder(boulder, player)
+            return true
+        end
+    end
+    return false
+end
+
+-- Drops a boulder from the sky, tracking its target until just before it lands, then strikes whatever is under it like a thrown stone
+updateFallingBoulder = function(boulder, data, player)
+    local target = data.POR_FallTarget
+    if target and target:Exists() and data.POR_FallHeight > FALL_STOP_FOLLOW_HEIGHT then
+        boulder.Position = target.Position
+    end
+
+    data.POR_FallSpeed = data.POR_FallSpeed + FALL_ACCELERATION
+    data.POR_FallHeight = math.max(0, data.POR_FallHeight - data.POR_FallSpeed)
+    boulder.SpriteOffset = Vector(0, -data.POR_FallHeight)
+
+    if data.POR_FallHeight > 0 then return end
+    game:ShakeScreen(4)
+    if not strikeEnemyAt(boulder, boulder.Position, player) then burstBoulder(boulder, player) end
+end
+
+-- Spawns a stone projectile of a kind at a position, dressed in that kind's art and the current floor's look
+spawnBoulderProjectile = function(position, player, kind, sheet)
+    local kindData = BOULDER.KIND_DATA[kind] or BOULDER.KIND_DATA[BOULDER.KIND_NORMAL]
+    local boulder = Isaac.Spawn(EntityType.ENTITY_EFFECT, kindData.ProjectileVariant, 0, position, Vector.Zero, player):ToEffect()
+    boulder.Velocity = Vector.Zero
+
+    local data = boulder:GetData()
+    data.POR_BoulderSpawner = EntityRef(player)
+    data.POR_SpriteVariant = BOULDER:GetSpriteVariant()
+    data.POR_BoulderKind = kind
+
+    local sprite = boulder:GetSprite()
+    sprite:ReplaceSpritesheet(0, sheet or kindSheet(kindData))
+    sprite:LoadGraphics()
+    sprite:Play("Idle" .. data.POR_SpriteVariant, true)
+    return boulder
+end
+
+-- Drops a stone of the given kind out of the sky onto a spot, striking like a thrown stone on landing; a huge stone is twice the size and hits far harder
+function BOULDER:DropBoulderAt(position, player, kind, huge)
+    local boulder = spawnBoulderProjectile(position, player, kind)
+    local data = boulder:GetData()
+    if huge then
+        data.POR_HugeBoulder = true
+        boulder.SpriteScale = Vector(HUGE_SCALE, HUGE_SCALE)
+    end
+    data.POR_FallHeight = FALL_START_HEIGHT
+    data.POR_FallSpeed = FALL_START_SPEED
+    boulder.SpriteOffset = Vector(0, -FALL_START_HEIGHT)
+    return boulder
+end
+
+-- Drops a stone of the given kind out of the sky onto a target it follows until just before landing, for items that rain rocks such as Crushing Anxiety
+function BOULDER:DropBoulderOn(target, player, kind, huge)
+    local boulder = BOULDER:DropBoulderAt(target.Position, player, kind, huge)
+    boulder:GetData().POR_FallTarget = target
+    return boulder
 end
 
 -- ProjectileUpdate — runs every frame on thrown boulders; manual movement and collision
@@ -607,6 +746,10 @@ function BOULDER:ProjectileUpdate(boulder)
     local ref = data.POR_BoulderSpawner
     local player = ref and ref.Entity and ref.Entity:ToPlayer()
     local room = game:GetRoom()
+    if data.POR_FallHeight then
+        updateFallingBoulder(boulder, data, player)
+        return
+    end
     POR.HammerSynergies.ProjectileUpdate(boulder, player)
     local vel = data.POR_Velocity or Vector.Zero
     local newPos = boulder.Position + vel
@@ -616,16 +759,7 @@ function BOULDER:ProjectileUpdate(boulder)
         return
     end
 
-    for _, ent in ipairs(Isaac.FindInRadius(newPos, boulder.Size, EntityPartition.ENEMY)) do
-        if ent:IsActiveEnemy() and ent:IsVulnerableEnemy() then
-            local damage = isNehemiahWielder(player) and PROJECTILE_DAMAGE or PROJECTILE_DAMAGE * OUTSIDER_DAMAGE_MULT
-            ent:TakeDamage(POR.HammerSynergies.ImpactDamage(player, damage), 0, EntityRef(player), 0)
-            POR.HammerSynergies.OnImpact(ent, player)
-            BOULDER:ApplyKindHitEffect(data.POR_BoulderKind, ent, boulder.Position, player)
-            burstBoulder(boulder, player)
-            return
-        end
-    end
+    if strikeEnemyAt(boulder, newPos, player) then return end
 
     boulder.Position = newPos
 end

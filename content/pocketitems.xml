@@ -1,28 +1,28 @@
 <pocketitems>
     <!-- Radiant Cards -->
-    <card id="1" name="0 - The Fool!"               type="tarot_reverse" hidden="true"   description="New Beginnings"                             announcer="375"  announcerdelay="60"  mimiccharge="0"  hud="FFool" />
+    <card id="1" name="0 - The Fool!"               type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="New Beginnings"                             announcer="375"  announcerdelay="60"  mimiccharge="0"  hud="FFool" />
 
-    <card id="2" name="I - The Magician!"           type="tarot_reverse" hidden="true"   description="May Your Goal Never Escape You"             announcer="381"  announcerdelay="60"  mimiccharge="6"  hud="FMagician" />
-    <card id="3" name="II - The High Priestess!"    type="tarot_reverse" hidden="true"   description="Mother is Coming"                           announcer="379"  announcerdelay="60"  mimiccharge="6"  hud="FHighPriestess" />
-    <card id="4" name="III - The Empress!"          type="tarot_reverse" hidden="true"   description="May Your Torment Bring Destruction"         announcer="374"  announcerdelay="60"  mimiccharge="6"  hud="FEmpress" />
-    <card id="5" name="IV - The Emperor!"           type="tarot_reverse" hidden="true"   description="Challenge Yourself"                         announcer="373"  announcerdelay="60"  mimiccharge="3"  hud="FEmperor" />
-    <card id="6" name="V - The Hierophant!"         type="tarot_reverse" hidden="true"   description="Two Prayers For The Keeper"                 announcer="378"  announcerdelay="60"  mimiccharge="12" hud="FHierophant" />
-    <card id="7" name="VI - The Lovers!"            type="tarot_reverse" hidden="true"   description="May You Live to See New Endings"            announcer="380"  announcerdelay="60"  mimiccharge="6"  hud="FLovers" />
-    <card id="8" name="VII - The Chariot!"          type="tarot_reverse" hidden="true"   description="Trample Over Your Enemies"                  announcer="371"  announcerdelay="60"  mimiccharge="3"  hud="FChariot" />
-    <card id="9" name="VIII - Justice!"             type="tarot_reverse" hidden="true"   description="May Your Future be in Your Favor"           announcer="349"  announcerdelay="60"  mimiccharge="12" hud="FJustice" />
-    <card id="10" name="IX - The Hermit!"           type="tarot_reverse" hidden="true"   description="May You See What Life Has Abandoned"        announcer="377"  announcerdelay="60"  mimiccharge="3"  hud="FHermit" />
-    <card id="11" name="X - Wheel of Fortune!"  type="tarot_reverse" hidden="true"   description="Play the Game of Luck"                      announcer="391"  announcerdelay="60"  mimiccharge="6"  hud="FWheelOfFortune" />
-    <card id="12" name="XI - Strength!"             type="tarot_reverse" hidden="true"   description="May Your Fervor Bring Avarice"              announcer="365"  announcerdelay="60"  mimiccharge="4"  hud="FStrength" />
-    <card id="13" name="XII - The Hanged Man!"      type="tarot_reverse" hidden="true"   description="May You Find Inner Peace"                   announcer="376"  announcerdelay="60"  mimiccharge="12" hud="FHangedMan" />
-    <card id="14" name="XIII - Death!"              type="tarot_reverse" hidden="true"   description="Reap the Souls of Your Enemies"             announcer="337"  announcerdelay="60"  mimiccharge="6"  hud="FDeath" />
-    <card id="15" name="XIV - Temperance!"          type="tarot_reverse" hidden="true"   description="May Your Heart be Pure and True"            announcer="370"  announcerdelay="60"  mimiccharge="12" hud="FTemperance" />
-    <card id="16" name="XV - The Devil!"            type="tarot_reverse" hidden="true"   description="Revel in the Weakness of your Enemies"      announcer="372"  announcerdelay="60"  mimiccharge="6"  hud="FDevil" />
-    <card id="17" name="XVI - The Tower!"           type="tarot_reverse" hidden="true"   description="Destruction Brings Destruction"             announcer="385"  announcerdelay="60"  mimiccharge="6"  hud="FTower" />
-    <card id="18" name="XVII - The Stars!"          type="tarot_reverse" hidden="true"   description="May You Find What Fate Holds"               announcer="383"  announcerdelay="60"  mimiccharge="12" hud="FStar" />
-    <card id="19" name="XVIII - The Moon!"          type="tarot_reverse" hidden="true"   description="May You Find All That Has Yet Been Found"   announcer="382"  announcerdelay="60"  mimiccharge="3"  hud="FMoon" />
-    <card id="20" name="XIX - The Sun!"             type="tarot_reverse" hidden="true"   description="May the Light Find and Empower You"         mimiccharge="12" hud="FSun" />
-    <card id="21" name="XX - Judgement!"            type="tarot_reverse" hidden="true"   description="Judge the Insatiable"                       announcer="348"  announcerdelay="60"  mimiccharge="12" hud="FJudgement" />
-    <card id="22" name="XXI - The World!"           type="tarot_reverse" hidden="true"   description="Open the Path and be Free"                  announcer="386"  announcerdelay="60"  mimiccharge="3"  hud="FWorld" />
+    <card id="2" name="I - The Magician!"           type="tarot_reverse" weight="0.667" achievement="POR_Magician" description="May Your Goal Never Escape You"             announcer="381"  announcerdelay="60"  mimiccharge="6"  hud="FMagician" />
+    <card id="3" name="II - The High Priestess!"    type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Mother is Coming"                           announcer="379"  announcerdelay="60"  mimiccharge="6"  hud="FHighPriestess" />
+    <card id="4" name="III - The Empress!"          type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May Your Torment Bring Destruction"         announcer="374"  announcerdelay="60"  mimiccharge="6"  hud="FEmpress" />
+    <card id="5" name="IV - The Emperor!"           type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Challenge Yourself"                         announcer="373"  announcerdelay="60"  mimiccharge="3"  hud="FEmperor" />
+    <card id="6" name="V - The Hierophant!"         type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Two Prayers For The Keeper"                 announcer="378"  announcerdelay="60"  mimiccharge="12" hud="FHierophant" />
+    <card id="7" name="VI - The Lovers!"            type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May You Live to See New Endings"            announcer="380"  announcerdelay="60"  mimiccharge="6"  hud="FLovers" />
+    <card id="8" name="VII - The Chariot!"          type="tarot_reverse" weight="0.667" achievement="POR_Chariot" description="Trample Over Your Enemies"                  announcer="371"  announcerdelay="60"  mimiccharge="3"  hud="FChariot" />
+    <card id="9" name="VIII - Justice!"             type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May Your Future be in Your Favor"           announcer="349"  announcerdelay="60"  mimiccharge="12" hud="FJustice" />
+    <card id="10" name="IX - The Hermit!"           type="tarot_reverse" weight="0.667" achievement="POR_Hermit" description="May You See What Life Has Abandoned"        announcer="377"  announcerdelay="60"  mimiccharge="3"  hud="FHermit" />
+    <card id="11" name="X - Wheel of Fortune!"  type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Play the Game of Luck"                      announcer="391"  announcerdelay="60"  mimiccharge="6"  hud="FWheelOfFortune" />
+    <card id="12" name="XI - Strength!"             type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May Your Fervor Bring Avarice"              announcer="365"  announcerdelay="60"  mimiccharge="4"  hud="FStrength" />
+    <card id="13" name="XII - The Hanged Man!"      type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May You Find Inner Peace"                   announcer="376"  announcerdelay="60"  mimiccharge="12" hud="FHangedMan" />
+    <card id="14" name="XIII - Death!"              type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Reap the Souls of Your Enemies"             announcer="337"  announcerdelay="60"  mimiccharge="6"  hud="FDeath" />
+    <card id="15" name="XIV - Temperance!"          type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May Your Heart be Pure and True"            announcer="370"  announcerdelay="60"  mimiccharge="12" hud="FTemperance" />
+    <card id="16" name="XV - The Devil!"            type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Revel in the Weakness of your Enemies"      announcer="372"  announcerdelay="60"  mimiccharge="6"  hud="FDevil" />
+    <card id="17" name="XVI - The Tower!"           type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Destruction Brings Destruction"             announcer="385"  announcerdelay="60"  mimiccharge="6"  hud="FTower" />
+    <card id="18" name="XVII - The Stars!"          type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May You Find What Fate Holds"               announcer="383"  announcerdelay="60"  mimiccharge="12" hud="FStar" />
+    <card id="19" name="XVIII - The Moon!"          type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May You Find All That Has Yet Been Found"   announcer="382"  announcerdelay="60"  mimiccharge="3"  hud="FMoon" />
+    <card id="20" name="XIX - The Sun!"             type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="May the Light Find and Empower You"         mimiccharge="12" hud="FSun" />
+    <card id="21" name="XX - Judgement!"            type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Judge the Insatiable"                       announcer="348"  announcerdelay="60"  mimiccharge="12" hud="FJudgement" />
+    <card id="22" name="XXI - The World!"           type="tarot_reverse" weight="0.667" achievement="POR_RCards" description="Open the Path and be Free"                  announcer="386"  announcerdelay="60"  mimiccharge="3"  hud="FWorld" />
 
     <!-- Misprints -->
     <card id="23" name="V - The Heirophant!"        type="tarot_reverse" hidden="true"   description="ourself =[$] Two Prayers F"                 announcer="378"  announcerdelay="60"  mimiccharge="12" hud="MPHierophant" />
@@ -38,6 +38,6 @@
     <card id="29" name="Disgraceful Charity"        type="special" hidden="true"   description="You Lose Some, You Win Some"      mimiccharge="12"  hud="DisgracefulCharity" />
 
     <!-- Runes -->
-    <rune id="30" name="Soul of Nehemiah"           type="rune"    hidden="true"   description="Rise From the Rubble"              hud="SoulOfNehemiah" />
+    <rune id="30" name="Soul of Nehemiah"           type="rune"    hidden="true"   description="Rise From the Rubble"              mimiccharge="12" hud="SoulOfNehemiah" />
 
 </pocketitems>

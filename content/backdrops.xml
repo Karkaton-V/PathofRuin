@@ -1,0 +1,10 @@
+<backdrops gfxroot="gfx/backdrop/" gridgfxroot="gfx/grid/" effectsgfxroot="gfx/effects/">
+    <backdrop id="1" name="PoR Super Secret Shop" gfx="ssshop_1.png" walls="1" wallvariants="1" floors="1" floorvariants="1"
+        nfloorgfx   = "ssshop_nfloor.png"
+        props       = "props_01_basement.anm2"
+        rocks       = "rocks_ssshop.png"
+        pit         = "grid_pit.png"
+        door        = "door_01_normaldoor.png"
+        holeinwall  = "door_08_holeinwall.png"
+    />
+</backdrops>

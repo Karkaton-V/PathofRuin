@@ -168,7 +168,7 @@ local function hasTempFlag(player, key)
 end
 
 local TELEPORT_PRIORITY = {
-    RoomType.ROOM_MINIBOSS,  -- Boss Challenge Room
+    RoomType.ROOM_MINIBOSS,  -- MiniBoss Room
     RoomType.ROOM_CHALLENGE, -- Challenge Room
     RoomType.ROOM_SACRIFICE, -- Sacrifice Room
     RoomType.ROOM_CURSE,     -- Cursed Room
@@ -338,19 +338,26 @@ function RADIANT_CARDS:Hanged(player)
         end)
     end
 end
--- Gives Death's List and Death's Touch, removed on room/level change
+RADIANT_CARDS.DeathItems = {
+    CollectibleType.COLLECTIBLE_DEATHS_LIST,
+    CollectibleType.COLLECTIBLE_DEATHS_TOUCH,
+}
+
+-- Gives every Death! item (Death's List, Death's Touch and any compat adds), removed on room/level change
 function RADIANT_CARDS:Death(player)
-    player:AddCollectible(CollectibleType.COLLECTIBLE_DEATHS_LIST, 0, false)
-    player:AddCollectible(CollectibleType.COLLECTIBLE_DEATHS_TOUCH, 0, false)
+    for _, item in ipairs(RADIANT_CARDS.DeathItems) do
+        if item and item > 0 then player:AddCollectible(item, 0, false) end
+    end
     setTempFlag(player, "POR_DeathActive", true)
 end
 
--- Clears Death's List and Death's Touch
+-- Clears every Death! item
 function RADIANT_CARDS.ClearDeath(player)
     if hasTempFlag(player, "POR_DeathActive") then
         setTempFlag(player, "POR_DeathActive", false)
-        player:RemoveCollectible(CollectibleType.COLLECTIBLE_DEATHS_LIST)
-        player:RemoveCollectible(CollectibleType.COLLECTIBLE_DEATHS_TOUCH)
+        for _, item in ipairs(RADIANT_CARDS.DeathItems) do
+            if item and item > 0 then player:RemoveCollectible(item) end
+        end
     end
 end
 -- Spawns a Confessional below Isaac
@@ -478,10 +485,20 @@ local CARD_HANDLERS = {
     [RADIANT_CARDS.WORLD_ID]      = RADIANT_CARDS.World,
 }
 
+POR.CardHandlerReplacements = POR.CardHandlerReplacements or {}
+
+-- True when another file, such as the Tarot Cloth synergies, has already handled the card in place of its own effect
+function POR.CardHandlerReplaced(card, player)
+    for _, replace in ipairs(POR.CardHandlerReplacements) do
+        if replace(card, player) then return true end
+    end
+    return false
+end
+
 -- Dispatches to the effect stub for the matching card on use
 function RADIANT_CARDS.UseCard(card, player)
     local handler = CARD_HANDLERS[card]
-    if handler then
+    if handler and not POR.CardHandlerReplaced(card, player) then
         handler(RADIANT_CARDS, player)
     end
 end

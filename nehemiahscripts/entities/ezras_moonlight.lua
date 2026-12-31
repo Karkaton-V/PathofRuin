@@ -70,14 +70,20 @@ function EZRA_MOONLIGHT:MoonlightUpdate(effect)
     end
 end
 
--- Ticks down the buff timer each frame, re-evaluating six stats every few frames and once more when it runs out
+-- Extra frames this player's fade is stretched over by mod synergies
+local function extraFadeFrames(player)
+    local compat = POR.BirthcakeCompat
+    return compat and compat.MoonlightExtraFadeFrames and compat.MoonlightExtraFadeFrames(player) or 0
+end
+
+-- Ticks down the buff timer, slower while the fade is stretched, re-evaluating stats every few frames and when it runs out
 function EZRA_MOONLIGHT.OnPlayerUpdate(_, player)
     local pData = player:GetData()
     local framesLeft = pData.POR_EzraBuffFramesLeft
     if framesLeft and framesLeft > 0 then
-        framesLeft = framesLeft - 1
+        framesLeft = math.max(0, framesLeft - BUFF_DURATION_FRAMES / (BUFF_DURATION_FRAMES + extraFadeFrames(player)))
         pData.POR_EzraBuffFramesLeft = framesLeft
-        if framesLeft == 0 or framesLeft % BUFF_REFRESH_FRAMES == 0 then
+        if framesLeft == 0 or player.FrameCount % BUFF_REFRESH_FRAMES == 0 then
             player:AddCacheFlags(BUFF_CACHE_FLAGS, true)
             player:EvaluateItems()
         end

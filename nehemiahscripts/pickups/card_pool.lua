@@ -19,15 +19,9 @@ local REVERSE_TAROT_MIN, REVERSE_TAROT_MAX = 56, 77  -- CARD_REVERSE_FOOL .. CAR
 -- From POR.Cards (sharedscripts/ids.lua), so this file has no load-order dependency on runes.lua
 local SOUL_OF_NEHEMIAH_ID = POR.Cards.SOUL_OF_NEHEMIAH
 
--- Custom cards eligible for the Tarot/Reverse Tarot swap (King of Clubs and Disgraceful Charity are excluded -- they use the dedicated pools below)
+-- Custom cards eligible for the Tarot/Reverse Tarot swap; Radiant Cards roll on their own through their pocketitems.xml weight and achievement, and King of Clubs and Disgraceful Charity use the dedicated pools below
 local ALL_CARD_IDS = {}
 for _, id in ipairs({
-    POR.RadiantCards.FOOL_ID, POR.RadiantCards.MAGICIAN_ID, POR.RadiantCards.PRIESTESS_ID, POR.RadiantCards.EMPRESS_ID,
-    POR.RadiantCards.EMPEROR_ID, POR.RadiantCards.HIEROPHANT_ID, POR.RadiantCards.LOVERS_ID, POR.RadiantCards.CHARIOT_ID,
-    POR.RadiantCards.JUSTICE_ID, POR.RadiantCards.HERMIT_ID, POR.RadiantCards.FORTUNE_ID, POR.RadiantCards.STRENGTH_ID,
-    POR.RadiantCards.HANGED_ID, POR.RadiantCards.DEATH_ID, POR.RadiantCards.TEMPERANCE_ID, POR.RadiantCards.DEVIL_ID,
-    POR.RadiantCards.TOWER_ID, POR.RadiantCards.STAR_ID, POR.RadiantCards.MOON_ID, POR.RadiantCards.SUN_ID,
-    POR.RadiantCards.JUDGEMENT_ID, POR.RadiantCards.WORLD_ID,
     POR.OtherCards.MISPRINTED_HIEROPHANT_ID, POR.OtherCards.MISPRINTED_JUSTICE_ID,
     POR.OtherCards.SUICIDE_KING_ID, POR.OtherCards.JACK_OF_DIAMONDS_ID, POR.OtherCards.GRACEFUL_CHARITY_ID,
 }) do
@@ -83,8 +77,6 @@ end
 
 -- Cards a challenge reward gates, keyed to the achievement that challenge awards since no boss kill flag ever covers them
 local CARD_ACHIEVEMENT_REQUIRES = {
-    [POR.RadiantCards.CHARIOT_ID]             = "POR_Chariot",
-    [POR.RadiantCards.HERMIT_ID]              = "POR_Hermit",
     [POR.OtherCards.MISPRINTED_JUSTICE_ID]    = "POR_MJustice",
     [POR.OtherCards.MISPRINTED_HIEROPHANT_ID] = "POR_MHierophant",
 }

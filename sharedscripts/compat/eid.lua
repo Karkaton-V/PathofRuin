@@ -5,8 +5,9 @@ if EID then
     local sprite = Sprite()
     sprite:Load("gfx/ui/ruin_eid.anm2")
 
-    -- Stand-in for a Sprite that draws its own copy of an anm2 at a fraction of EID's icon size; EID resets. Scale on every icon it draws, so the shrink is applied inside Render
-    local function scaledIconSprite(anm2, factor)
+    -- Stand-in for a Sprite that draws its own copy of an anm2 at a fraction of EID's icon size, nudged by offset; EID resets .Scale on every icon it draws, so the shrink is applied inside Render
+    local function scaledIconSprite(anm2, factor, offset)
+        offset = offset or Vector.Zero
         local inner = Sprite()
         inner:Load(anm2, true)
 
@@ -19,7 +20,7 @@ if EID then
         function proxy:Render(position, topLeftClamp, bottomRightClamp)
             inner.Scale = self.Scale * factor
             inner.Color = self.Color
-            inner:Render(position, topLeftClamp, bottomRightClamp)
+            inner:Render(position + offset * self.Scale.X, topLeftClamp, bottomRightClamp)
         end
         return proxy
     end
@@ -31,15 +32,32 @@ if EID then
     EID:addIcon("YugiohCard", "Yugioh", -1, 16, 16, -1, 0, sprite)
     EID:addIcon("SoulofNehemiah", "NehemiahSoul", -1, 16, 16, -1, 0, sprite)
     EID:addIcon("Sealed", "AllStatsDown", -1, 16, 16, -1, 0, sprite)
-    EID:addIcon("ThrowBomb", "RedBomb", -1, 16, 16, -1, 0, scaledIconSprite("gfx/ui/ruin_eid.anm2", 0.5)) -- RedBomb art is 32x32, drawn at half size to match the other icons
+    EID:addIcon("ThrowBomb", "RedBomb", -1, 16, 16, -1, 0, scaledIconSprite("gfx/ui/ruin_eid.anm2", 0.5))
 
     EID:setModIndicatorIcon("RuinIcon")
+
+    -- Both Nehemiahs' co-op menu heads, shrunk to the size of EID's own player icons, used by EID wherever it shows a player icon, like the Birthright header
+    local playerIcons = Sprite()
+    playerIcons:Load("gfx/eid_player_icons_por.anm2", true)
+    EID:addIcon("Player" .. POR.PlayerTypes.NEHEMIAH, "Nehemiah", 0, 15, 12, 2, 1, playerIcons)
+    EID:addIcon("Player" .. POR.PlayerTypes.CONDEMNED, "Condemned", 0, 15, 12, 2, 1, playerIcons)
+
+    -- Card-front icons for modded cards, which EID would otherwise show as a blank card
+    local cardFronts = scaledIconSprite("gfx/ui_cardfronts.anm2", 0.5, Vector(3, 8))
+    for _, card in pairs(POR.Cards) do
+        local config = Isaac.GetItemConfig():GetCard(card)
+        if card == POR.Cards.SOUL_OF_NEHEMIAH then
+            EID:addIcon("Card" .. card, "NehemiahSoul", -1, 16, 16, -1, 0, sprite)
+        elseif config and config.HudAnim ~= "" then
+            EID:addIcon("Card" .. card, config.HudAnim, -1, 9, 9, -1, 0, cardFronts)
+        end
+    end
 
 
 
 
     -- Birthrights
-    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into blue spiders", "Nehemiah")
+    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into rock spiders#{{Indent}} Rock spiders act like blue spiders, but their rock shell takes the first hit, leaving a blue spider behind", "Nehemiah")
     EID:addBirthright(POR.PlayerTypes.CONDEMNED, "{{SoulofNehemiah}} {{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra becomes {{Collectible" .. POR.Items.BOOK_OF_NEHEMIAH .. "}} Book of Nehemiah#Let loose the chains of fate and reclaim your rightful glory", "The Condemned")
 
     -- Active Items
@@ -100,7 +118,40 @@ if EID then
     EID:addCard(POR.Cards.JACK_OF_DIAMONDS, "{{RedCard}} Spawns a {{Coin}} coin and turns all other coins into nickels")
     EID:addCard(POR.Cards.GRACEFUL_CHARITY, "{{YugiohCard}} Spawns 3 items from the {{TreasureRoom}} treasure room pool#{{Warning}} Taking one makes the others vanish")
     EID:addCard(POR.Cards.DISGRACEFUL_CHARITY, "{{YugiohCard}} Returns the difference if Isaac has fewer pickups than when he entered the floor")
-    EID:addCard(POR.Cards.SOUL_OF_NEHEMIAH, "{{SoulofNehemiah}} Breaks all rocks in the room and spawns up to 3 rock chunks#{{Indent}} 75% chance for each to be golden, otherwise 50% to be tinted")
+    EID:addCard(POR.Cards.SOUL_OF_NEHEMIAH, "{{SoulofNehemiah}} Breaks all rocks in the room and spawns up to 5 rock chunks#{{Indent}} 75% chance for each to be golden, otherwise tinted")
+
+    -- Tarot Cloth synergies, shown while Isaac holds Tarot Cloth
+    if EID.addTarotClothBuffsCondition then
+        local CLOTH_LINES = {
+            [POR.Cards.RADIANT_FOOL] = "Also dispels {{CurseLabyrinth}} Curse of the Labyrinth#Uses {{Collectible566}} Dream Catcher on the new floor",
+            [POR.Cards.RADIANT_MAGICIAN] = "Also grants boomerang tears for the room",
+            [POR.Cards.RADIANT_HIGH_PRIESTESS] = "Grants {{Collectible425}} Night Light for the floor, then applies {{CurseDarkness}} Curse of Darkness",
+            [POR.Cards.RADIANT_EMPRESS] = "Grants {{Collectible679}} Lil' Abaddon for the floor",
+            [POR.Cards.RADIANT_EMPEROR] = "The {{BossRushRoom}} boss challenge room comes first",
+            [POR.Cards.RADIANT_HIEROPHANT] = "Spawns 1 more {{GoldenHeart}} golden heart",
+            [POR.Cards.RADIANT_LOVERS] = "Grants {{Collectible724}} Hypercoagulation for the room",
+            [POR.Cards.RADIANT_CHARIOT] = "Drops {{Trinket14}} Callus",
+            [POR.Cards.RADIANT_JUSTICE] = "Spawns a {{Battery}} mega battery",
+            [POR.Cards.RADIANT_HERMIT] = "Spawns {{Collectible586}} The Stairway's ladder to the angel shop instead of the trapdoor",
+            [POR.Cards.RADIANT_WHEEL_OF_FORTUNE] = "Spawns a {{Nickel}} nickel",
+            [POR.Cards.RADIANT_STRENGTH] = "Grants {{Collectible695}} Bloody Gust while the Mega Mush form lasts",
+            [POR.Cards.RADIANT_HANGED_MAN] = "Uses {{Collectible349}} Wooden Nickel 10 times in quick succession",
+            [POR.Cards.RADIANT_DEATH] = "Spawns 5 black locusts",
+            [POR.Cards.RADIANT_TEMPERANCE] = "{{BrokenHeart}} +3 broken hearts",
+            [POR.Cards.RADIANT_DEVIL] = "Grants a {{Collectible702}} Vengeful Spirit wisp",
+            [POR.Cards.RADIANT_TOWER] = "Drops 2 more live {{Bomb}} giga bombs",
+            [POR.Cards.RADIANT_STAR] = "Offers {{Collectible392}} Zodiac beside the planetarium item; taking one removes the other",
+            [POR.Cards.RADIANT_MOON] = "Turns the {{SuperSecretRoom}} super secret room into the Super Secret Shop",
+            [POR.Cards.RADIANT_SUN] = "Fully heals Isaac and dispels every curse except {{CurseLabyrinth}} Labyrinth",
+            [POR.Cards.RADIANT_JUDGEMENT] = "Always spawns a {{RottenBeggar}} rotten beggar too",
+            [POR.Cards.RADIANT_WORLD] = "Grants {{Collectible232}} Stop Watch for the room",
+            [POR.Cards.MISPRINTED_HIEROPHANT] = "Spawns 1 more {{CementHeart}} cement heart",
+            [POR.Cards.MISPRINTED_JUSTICE] = "Always spawns 4 chests",
+        }
+        for card, text in pairs(CLOTH_LINES) do
+            EID:addTarotClothBuffsCondition(card, text)
+        end
+    end
 
     -- Transformation Pointers
     EID:assignTransformation("collectible", POR.Items.BOOK_OF_EZRA, EID.TRANSFORMATION["BOOKWORM"])

@@ -3,7 +3,7 @@
 
 -- POR: vendored copy of Custom Health API, kept byte-identical to upstream apart from this header block so it can be re-synced cleanly; Cement Heart's rendering hook lives in cement_heart.lua and needs no edits here
 -- Version deliberately matches upstream: when another mod bundles the same version, whichever loads first wins and the other skips, rather than one clobbering the other's Helper table
-local version = 0.967
+local version = 0.969
 local root = "sharedscripts.APIs.customhealthapi."
 local modname = "Custom Health API (Path of Ruin)"
 local modinitials = "POR"

@@ -1,30 +1,23 @@
--- Compat with StageAPI; builds and applies the Super Secret Shop backdrop and rocks, checking the StageAPI global when each function runs
+-- Compat with StageAPI; keeps StageAPI from repainting the Super Secret Shop, whose backdrop comes from content/backdrops.xml, checking the StageAPI global when each function runs
 
 local STAGEAPI_COMPAT = {}
 POR.StageAPICompat = STAGEAPI_COMPAT
 
-local ssShopGfx = nil
-
--- Builds the Super Secret Shop backdrop and rocks once StageAPI has loaded
-function STAGEAPI_COMPAT.BuildSecretShopGfx()
-    if not StageAPI then return end
-
-    local backdrop = StageAPI.BackdropHelper({
-        Walls = { "1" },
-        NFloors = { "nfloor" },
-    }, "gfx/backdrop/ssshop_", ".png")
-
-    local grids = StageAPI.GridGfx()
-    grids:SetRocks("gfx/grid/rocks_ssshop.png")
-
-    ssShopGfx = StageAPI.RoomGfx(backdrop, grids)
+-- Skips StageAPI's room gfx swap while in the Super Secret Shop
+local function skipRoomGfx(_, usingGfx)
+    if usingGfx and POR.InSecretShop() then return true end
 end
 
--- Dresses the current room as the Super Secret Shop
-function STAGEAPI_COMPAT.DressSecretShop()
-    if StageAPI and ssShopGfx then
-        StageAPI.ChangeRoomGfx(ssShopGfx)
-    end
+-- Skips StageAPI's grid gfx update on the Super Secret Shop's first frames
+local function skipGridGfx()
+    if POR.game:GetRoom():GetFrameCount() <= 1 and POR.InSecretShop() then return true end
+end
+
+-- Registers the StageAPI callbacks once StageAPI has loaded
+function STAGEAPI_COMPAT.RegisterCallbacks()
+    if not StageAPI or not StageAPI.AddCallback then return end
+    StageAPI.AddCallback("Path of Ruin", "PRE_CHANGE_ROOM_GFX", -1, skipRoomGfx)
+    StageAPI.AddCallback("Path of Ruin", "PRE_UPDATE_GRID_GFX", -1, skipGridGfx)
 end
 
 return STAGEAPI_COMPAT
