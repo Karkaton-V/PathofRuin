@@ -36,7 +36,6 @@ end
 
 -- Hands the player the knife until the room changes; a second use while the knife is already out does nothing more
 function POR:NehemiahsChiselUse(item, rng, player)
-    if not TaintedTreasure then return end
     if chiselOwner and chiselOwner:Exists() and GetPtrHash(chiselOwner) == GetPtrHash(player) then
         return { Discharge = true, Remove = false, ShowAnim = true }
     end

@@ -64,3 +64,4 @@ POR:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT,  POR.scrum_master_schedule.OnGame
 
 -- Debug console commands (nehemiah_ / nehemiaht_ completion mark toggles)
 POR:AddCallback(ModCallbacks.MC_EXECUTE_CMD, POR.CompletionCommands.OnCommand)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.CompletionCommands.RegisterConsoleCommands)

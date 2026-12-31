@@ -3,6 +3,8 @@ local GOLDENAPPLE_ITEM_ID = POR.Items.GOLDEN_APPLE -- item id of Golden Apple
 
 local INVINCIBILITY_FRAMES = 500 -- ~10 seconds, using the empirically-tuned ~50fps conversion
 
+POR.GoldenAppleOnTrigger = POR.GoldenAppleOnTrigger or {}
+
 -- Total effective HP across red/soul/black and bone hearts, in half-heart units
 local function getTotalHealth(player)
     return player:GetHearts() + player:GetSoulHearts() + player:GetBoneHearts()
@@ -23,5 +25,6 @@ function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, count
 
     player:SetMinDamageCooldown(INVINCIBILITY_FRAMES) -- native invincibility + vanilla flicker animation
     player:UseActiveItem(CollectibleType.COLLECTIBLE_MIDAS_TOUCH, UseFlag.USE_NOANNOUNCER | UseFlag.USE_NOANIM | UseFlag.USE_OWNED)
+    for _, onTrigger in ipairs(POR.GoldenAppleOnTrigger) do onTrigger(player) end
     player:RemoveCollectible(GOLDENAPPLE_ITEM_ID)
 end

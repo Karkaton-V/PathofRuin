@@ -56,9 +56,24 @@ local function firstHolder(item)
     return nil
 end
 
--- Isaac's damage multiplier from the vanilla items known to multiply damage; Cricket's Head and Magic Mushroom share one 1.5x
+-- True if the player carries Nehemiah's Hammer or Nehemiah's Chisel
+function SYNERGY.HoldsHammerOrChisel(player)
+    return player ~= nil and (player:HasCollectible(HAMMER_ID) or player:HasCollectible(POR.Items.NEHEMIAHS_CHISEL))
+end
+
+-- First player carrying Nehemiah's Hammer or Nehemiah's Chisel, or nil
+function SYNERGY.FirstHammerOrChiselHolder()
+    for i = 0, game:GetNumPlayers() - 1 do
+        local player = Isaac.GetPlayer(i)
+        if SYNERGY.HoldsHammerOrChisel(player) then return player end
+    end
+    return nil
+end
+
+-- Isaac's damage multiplier from the vanilla items known to multiply damage and from Nehemiah's own 1.15x; Cricket's Head and Magic Mushroom share one 1.5x
 function SYNERGY.DamageMultiplier(player)
     local mult = 1
+    if player:GetPlayerType() == POR.PlayerTypes.NEHEMIAH then mult = POR.NehemiahDamageMult end
     for _, entry in ipairs(DAMAGE_MULTIPLIER_ITEMS) do
         if player:HasCollectible(entry[1]) then mult = mult * entry[2] end
     end
@@ -179,14 +194,27 @@ function SYNERGY.PickupUpdate(effect)
     if firstHolder(CollectibleType.COLLECTIBLE_LODESTONE) then pullEnemies(effect.Position) end
 end
 
--- Tooth and Nail: thrown stones hit 1.25x harder
+SYNERGY.ImpactDamageMultipliers = SYNERGY.ImpactDamageMultipliers or {}
+
+-- Tooth and Nail: thrown stones hit 1.25x harder, multiplied with any multiplier a compat file adds
 function SYNERGY.ImpactDamage(player, damage)
-    if holds(player, CollectibleType.COLLECTIBLE_TOOTH_AND_NAIL) then return damage * TOOTH_DAMAGE_MULT end
+    if holds(player, CollectibleType.COLLECTIBLE_TOOTH_AND_NAIL) then damage = damage * TOOTH_DAMAGE_MULT end
+    for _, multiplier in ipairs(SYNERGY.ImpactDamageMultipliers) do
+        damage = damage * multiplier(player)
+    end
     return damage
 end
 
--- Tooth and Nail: a stone hit makes the enemy bleed, 10% at 0 Luck rising evenly to 80% at 8 Luck
-function SYNERGY.OnImpact(enemy, player)
+SYNERGY.ImpactHooks = SYNERGY.ImpactHooks or {}
+
+-- Runs every on-hit effect a compat file adds, given the enemy, the thrower and the damage the stone dealt
+local function runImpactHooks(enemy, player, damage)
+    for _, hook in ipairs(SYNERGY.ImpactHooks) do hook(enemy, player, damage) end
+end
+
+-- Tooth and Nail: a stone hit makes the enemy bleed, 10% at 0 Luck rising evenly to 80% at 8 Luck; compat on-hit effects run after
+function SYNERGY.OnImpact(enemy, player, damage)
+    runImpactHooks(enemy, player, damage)
     if not holds(player, CollectibleType.COLLECTIBLE_TOOTH_AND_NAIL) then return end
     local luck = math.max(0, math.min(player.Luck, TOOTH_BLEED_LUCK_CAP))
     local chance = TOOTH_BLEED_BASE + (TOOTH_BLEED_MAX - TOOTH_BLEED_BASE) * luck / TOOTH_BLEED_LUCK_CAP

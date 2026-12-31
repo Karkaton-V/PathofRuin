@@ -32,10 +32,10 @@ function OTHER_CARDS:MisprintedHierophant(player)
         Isaac.Spawn(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, POR.CementHeart.SUBTYPE_SINGLE, pos, Vector.Zero, player)
     end
 end
--- Spawns 2-4 chests: mostly Old Chests, sometimes Chests, rarely Haunted
-function OTHER_CARDS:MisprintedJustice(player)
+-- Spawns 2-4 chests, or the given count: mostly Old Chests, sometimes Chests, rarely Haunted
+function OTHER_CARDS:MisprintedJustice(player, count)
     local room = game:GetRoom()
-    local count = math.random(2, 4)
+    count = count or math.random(2, 4)
 
     for i = 1, count do
         local variant = PickupVariant.PICKUP_OLDCHEST
@@ -226,7 +226,7 @@ local CARD_HANDLERS = {
 -- Dispatches to the effect stub for the matching card on use
 function OTHER_CARDS.UseCard(card, player)
     local handler = CARD_HANDLERS[card]
-    if handler then
+    if handler and not POR.CardHandlerReplaced(card, player) then
         handler(OTHER_CARDS, player)
     end
 end

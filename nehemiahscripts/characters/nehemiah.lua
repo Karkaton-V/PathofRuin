@@ -54,6 +54,28 @@ function POR:TaintedNehemiahInit(player)
     CustomHealthAPI.Library.AddHealth(player, POR.CementHeart.KEY, POR.CementHeart.MAX_HP) -- replaces the vanilla armor players.xml no longer grants
 end
 
+POR.NehemiahDamageMult = 1.15
+
+-- Nehemiah's 1.15x character damage multiplier, applied after the flat damage ups
+function POR.NehemiahDamageMultiplier(_, player)
+    if player:GetPlayerType() ~= NEHEMIAH_TYPE then return end
+    player.Damage = player.Damage * POR.NehemiahDamageMult
+end
+
+local TAINTED_TEARS_MULT = 0.9
+local TAINTED_SHOT_SPEED_BONUS = 0.3
+
+-- Tainted Nehemiah's 0.9x tears multiplier, applied after the flat tears ups, and his 1.3 base shot speed
+function POR.TaintedNehemiahStats(_, player, cacheFlag)
+    if player:GetPlayerType() ~= TAINTED_NEHEMIAH_TYPE then return end
+    if cacheFlag == CacheFlag.CACHE_FIREDELAY then
+        local tears = 30 / (player.MaxFireDelay + 1)
+        player.MaxFireDelay = 30 / (tears * TAINTED_TEARS_MULT) - 1
+    elseif cacheFlag == CacheFlag.CACHE_SHOTSPEED then
+        player.ShotSpeed = player.ShotSpeed + TAINTED_SHOT_SPEED_BONUS
+    end
+end
+
 -- Gives Nehemiah a Bombs Are Key pill at the start of each new run once the BET4 T3ST reward is earned, outside challenges
 function POR.NehemiahStartingPill(_, isContinued)
     if isContinued or Isaac.GetChallenge() ~= Challenge.CHALLENGE_NULL then return end
@@ -266,6 +288,88 @@ function POR.GigaBombGideonFinisher(_, entity, amount, flags, source, countdown)
     dealFinishingBlow(npc, player)
 end
 
+local BLUE_SPIDER_ANM2 = "gfx/003.073_blue spider.anm2"
+local BLUE_SPIDER_DAMAGE_MULT = 2
+local ROCK_SHELL_GRACE_FRAMES = 10
+local ROCK_SHELL_PARTICLES = 4
+local COAL_FIRE_TIMEOUT = 90
+
+POR.ROCK_SPIDER_ROCK = "Rock"
+POR.ROCK_SPIDER_TINTED = "Tinted"
+POR.ROCK_SPIDER_COAL = "Coal"
+
+local ROCK_SPIDER_SHELLS = {
+    [POR.ROCK_SPIDER_ROCK]   = { Anm2 = "gfx/818.000_rock spider 1.anm2" },
+    [POR.ROCK_SPIDER_TINTED] = { Anm2 = "gfx/818.001_tinted rock spider 1.anm2" },
+    [POR.ROCK_SPIDER_COAL]   = { Anm2 = "gfx/818.002_coal spider 1.anm2" },
+}
+
+-- Spawns a friendly blue spider dressed as a Rock, Tinted Rock or Coal Spider, whose shell takes its first fatal hit
+function POR.SpawnRockSpider(position, velocity, player, shell)
+    shell = ROCK_SPIDER_SHELLS[shell] and shell or POR.ROCK_SPIDER_ROCK
+    local spider = Isaac.Spawn(EntityType.ENTITY_FAMILIAR, FamiliarVariant.BLUE_SPIDER, 0, position, velocity, player)
+    local sprite = spider:GetSprite()
+    sprite:Load(ROCK_SPIDER_SHELLS[shell].Anm2, true)
+    sprite:Play("Appear", true)
+    spider:GetData().POR_RockShell = shell
+    return spider
+end
+
+-- Swaps a shelled spider's shell for another kind in place, keeping the animation it was playing
+function POR.SetRockSpiderShell(spider, shell)
+    if not ROCK_SPIDER_SHELLS[shell] or not spider:GetData().POR_RockShell then return end
+    local sprite = spider:GetSprite()
+    local animation = sprite:GetAnimation()
+    sprite:Load(ROCK_SPIDER_SHELLS[shell].Anm2, true)
+    sprite:Play(animation ~= "" and animation or "Appear", true)
+    spider:GetData().POR_RockShell = shell
+end
+
+-- The shell's own payout when it cracks: a tinted shell pays out like a tinted stone, a coal shell leaves a fire that burns enemies
+local function shellPayout(shell, spider)
+    local player = spider.SpawnerEntity and spider.SpawnerEntity:ToPlayer()
+    if shell == POR.ROCK_SPIDER_TINTED then
+        POR.ROCKTABLE:ApplyKindHitEffect(POR.ROCKTABLE.KIND_TINTED, nil, spider.Position, player)
+    elseif shell == POR.ROCK_SPIDER_COAL then
+        local fire = Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.HOT_BOMB_FIRE, 0, spider.Position, Vector.Zero, player):ToEffect()
+        fire:SetTimeout(COAL_FIRE_TIMEOUT)
+    end
+end
+
+-- Cracks the shell off a spider the way a vanilla Rock Spider breaks (rock poof, dust poof, rock gibs, crumble) and turns it back into a plain blue spider
+local function breakRockShell(spider)
+    local data = spider:GetData()
+    local shell = data.POR_RockShell
+    data.POR_RockShell = nil
+    data.POR_RockShellGraceUntil = spider.FrameCount + ROCK_SHELL_GRACE_FRAMES
+    shellPayout(shell, spider)
+
+    Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.ROCK_POOF, 0, spider.Position, Vector.Zero, spider)
+    Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.POOF01, 0, spider.Position, Vector.Zero, spider)
+    for _ = 1, ROCK_SHELL_PARTICLES do
+        local vel = Vector.FromAngle(math.random() * 360) * (math.random() * 3 + 2)
+        Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.ROCK_PARTICLE, 0, spider.Position, vel, spider)
+    end
+    SFXManager():Play(SoundEffect.SOUND_ROCK_CRUMBLE, 0.6)
+
+    local sprite = spider:GetSprite()
+    sprite:Load(BLUE_SPIDER_ANM2, true)
+    sprite:Play("Walk", true)
+end
+
+-- The shelled spider deals its usual blue spider hit and loses the shell instead of dying; it ignores enemies briefly after so the same touch cannot kill it
+function POR.RockSpiderCollision(_, spider, collider)
+    local data = spider:GetData()
+    if data.POR_RockShellGraceUntil and spider.FrameCount < data.POR_RockShellGraceUntil and collider:IsVulnerableEnemy() then return true end
+    if not data.POR_RockShell or not collider:IsVulnerableEnemy() then return end
+
+    local player = spider.SpawnerEntity and spider.SpawnerEntity:ToPlayer()
+    local damage = (player and player.Damage or 3.5) * BLUE_SPIDER_DAMAGE_MULT
+    collider:TakeDamage(damage, 0, EntityRef(spider), 0)
+    breakRockShell(spider)
+    return true
+end
+
 -- Swaps Book of Ezra for Book of Nehemiah once Tainted Nehemiah picks up Birthright
 function POR.OnAddCollectibleBirthrightSwap(_, collectibleType, charge, firstTime, slot, varData, player)
     if collectibleType ~= CollectibleType.COLLECTIBLE_BIRTHRIGHT then return end
@@ -334,12 +438,12 @@ function POR:IsShooting(player)
 end
 
 
--- Max boulders allowed on the ground in this room at once: 4 for untainted Nehemiah, 3 otherwise
+-- Max boulders allowed on the ground in this room at once: 5 for untainted Nehemiah, 3 otherwise
 ---@param player EntityPlayer
 ---@function
 function POR:GetMaxRocksInRoom(player)
 	if player and player:GetPlayerType() == NEHEMIAH_TYPE then
-		return 4
+		return 5
 	end
 	return 3
 end

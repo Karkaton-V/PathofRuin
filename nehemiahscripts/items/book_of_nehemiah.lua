@@ -27,6 +27,12 @@ local ssShopDoors = {} -- per slot { sprite, wasOpen } for the doors in the room
 
 local SS_SHOP_DOOR_ANM2 = "gfx/grid/SS Shop Door.anm2"
 
+-- Item pool defined in content/itempools.xml, for every pedestal the shop rolls
+local SS_SHOP_POOL_NAME = "superSecretShop"
+
+-- Backdrop defined in content/backdrops.xml, for the shop floor, walls and rocks
+local SS_SHOP_BACKDROP = Isaac.GetBackdropIdByName("PoR Super Secret Shop")
+
 -- Maps the wall direction on a door to a sprite rotation, matching custom_secret_door.lua where UP is the artwork baseline
 local DOOR_ROTATION = {
     [Direction.UP] = 0,
@@ -48,8 +54,49 @@ local function inSecretShop()
     local data = desc and desc.Data
     return data ~= nil and SS_SHOP_VARIANTS[data.Variant] == true
 end
+POR.InSecretShop = inSecretShop
 
--- Clears prices and rerolls pedestals from the secret room pool, first visit only
+-- The shop's own item pool, or the Secret Room pool if it failed to load
+local function secretShopPool()
+    local pool = Isaac.GetPoolIdByName(SS_SHOP_POOL_NAME)
+    if pool == nil or pool < 0 then return ItemPoolType.POOL_SECRET end
+    return pool
+end
+
+-- True while the shop pool still holds an item that can roll
+local function shopPoolHasItems(itemPool, pool)
+    for _, entry in ipairs(itemPool:GetCollectiblesFromPool(pool)) do
+        if entry.weight > 0 and entry.isUnlocked and itemPool:HasCollectible(entry.itemID) then return true end
+    end
+    return false
+end
+
+-- Once the shop pool runs dry, rolls from the Secret Room pool instead of the Treasure Room pool the game would use
+function POR.SecretShopPoolFallback(_, poolType, decrease, seed)
+    local pool = secretShopPool()
+    if pool == ItemPoolType.POOL_SECRET or poolType ~= pool then return end
+    local itemPool = game:GetItemPool()
+    if shopPoolHasItems(itemPool, pool) then return end
+    return itemPool:GetCollectible(ItemPoolType.POOL_SECRET, decrease, seed)
+end
+
+-- Adds another mod's items to the shop pool by name, once per game launch; names that do not resolve or are already in the pool are skipped
+function POR.AddSecretShopItems(names)
+    local pool = Isaac.GetPoolIdByName(SS_SHOP_POOL_NAME)
+    if pool == nil or pool < 0 then return end
+    local itemPool = game:GetItemPool()
+    local present = {}
+    for _, entry in ipairs(itemPool:GetCollectiblesFromPool(pool)) do present[entry.itemID] = true end
+    for _, name in ipairs(names) do
+        local id = Isaac.GetItemIdByName(name)
+        if id and id > 0 and not present[id] then
+            itemPool:AddCollectible(pool, { itemID = id, weight = 1, decreaseBy = 1, removeOn = 0.1 })
+            present[id] = true
+        end
+    end
+end
+
+-- Clears prices and rerolls pedestals from the shop pool, first visit only
 local function restockSecretShop()
     local isFirstVisit = game:GetRoom():IsFirstVisit()
     local itemPool = game:GetItemPool()
@@ -62,7 +109,7 @@ local function restockSecretShop()
                 pickup.AutoUpdatePrice = false
             end
             if isFirstVisit and pickup.Variant == PickupVariant.PICKUP_COLLECTIBLE and pickup.SubType ~= 0 then
-                local rolled = itemPool:GetCollectible(ItemPoolType.POOL_SECRET, true, pickup.InitSeed)
+                local rolled = itemPool:GetCollectible(secretShopPool(), true, pickup.InitSeed)
                 pickup:Morph(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_COLLECTIBLE, rolled, true, true, false)
             end
         end
@@ -116,14 +163,26 @@ function POR:BookofNehemiahShopEntity(entityType, variant, subType, gridIndex, s
     end
 end
 
--- Dresses the Super Secret Shop and fixes up the contents whenever it is entered
+-- Dresses the Super Secret Shop (reapplying its backdrop on every entry if the game kept another), points every item the room rolls at the shop pool, and fixes up the contents whenever it is entered
 function POR.BookofNehemiahNewRoom()
     ssShopDoors = {}
     if not inSecretShop() then return end
 
+    game:GetRoom():SetItemPool(secretShopPool())
+
+    local room = game:GetRoom()
+    if SS_SHOP_BACKDROP and SS_SHOP_BACKDROP > 0 and room:GetBackdropType() ~= SS_SHOP_BACKDROP then
+        room:SetBackdropType(SS_SHOP_BACKDROP, 1)
+    end
+
     for _, dress in ipairs(POR.SecretShopDressers) do dress() end
 
     restockSecretShop()
+end
+
+-- Gives the Super Secret Shop its own floor, walls and rocks whenever the game picks a backdrop for the room
+function POR.BookofNehemiahBackdrop()
+    if SS_SHOP_BACKDROP and SS_SHOP_BACKDROP > 0 and inSecretShop() then return SS_SHOP_BACKDROP end
 end
 
 -- Draws the dedicated shop door art in place of the room art, so nothing another mod does to the underlying door sprite can show through
@@ -183,12 +242,11 @@ local function clearRoomSaveState(desc)
     end
 end
 
--- Rewrites the descriptor to the luck matched layout and fades back into it, clearing the surprise miniboss flag that would load Greed over it
-local function replaceShopWithSecretShop(player)
+-- Rewrites a room descriptor to the luck matched Super Secret Shop layout and moves Isaac into it, clearing the surprise miniboss flag that would load Greed over it
+function POR.TurnRoomIntoSecretShop(player, index, transitionAnim)
     if type(RoomConfig) ~= "table" or type(RoomConfig.GetRoomByStageTypeAndVariant) ~= "function" then return false end
 
     local level = game:GetLevel()
-    local index = level:GetCurrentRoomIndex()
     local desc = level:GetRoomByIdx(index, -1)
     if not desc then return false end
 
@@ -201,8 +259,13 @@ local function replaceShopWithSecretShop(player)
     desc.Clear = false
     desc.ClearCount = 0
     clearRoomSaveState(desc)
-    game:StartRoomTransition(index, Direction.NO_DIRECTION, RoomTransitionAnim.FADE, player)
+    game:StartRoomTransition(index, Direction.NO_DIRECTION, transitionAnim, player)
     return true
+end
+
+-- Turns the shop Isaac is standing in into the Super Secret Shop after a raid
+local function replaceShopWithSecretShop(player)
+    return POR.TurnRoomIntoSecretShop(player, game:GetLevel():GetCurrentRoomIndex(), RoomTransitionAnim.FADE)
 end
 
 -- For Tainted Nehemiah in a shop, raids it with Super Greed instead of mimicking Crack the Sky

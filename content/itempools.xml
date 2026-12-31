@@ -3,6 +3,7 @@
         <Item Name="Happy Hour" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Golden Apple" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Old Brick" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+        <Item Name="Orpiment" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
     </Pool>
     <Pool Name="shop">
         <Item Name="Gold Brick" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
@@ -24,6 +25,7 @@
     </Pool>
     <Pool Name="secret">
         <Item Name="Nehemiah's Hammer" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+        <Item Name="Nehemiah's Chisel" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Holy Smokes!" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="The Memoir" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Spike" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
@@ -50,6 +52,7 @@
         <Item Name="Gold Brick" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Golden Apple" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Old Brick" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+        <Item Name="Orpiment" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
     </Pool>
     <Pool Name="greedBoss">
         <Item Name="Happy Hour" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
@@ -72,12 +75,14 @@
     </Pool>
     <Pool Name="greedSecret">
         <Item Name="Nehemiah's Hammer" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+        <Item Name="Nehemiah's Chisel" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Holy Smokes!" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="The Memoir" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
         <Item Name="Spike" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
     </Pool>
     <Pool Name="craneGame">
         <Item Name="Nehemiah's Hammer" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+        <Item Name="Nehemiah's Chisel" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
     </Pool>
     <Pool Name="ultraSecret">
         <Item Name="The Memoir" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
@@ -96,5 +101,40 @@
     </Pool>
     <Pool Name="momsChest">
         <Item Name="Happy Hour" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+    </Pool>
+    <Pool Name="rottenBeggar">
+        <Item Name="Orpiment" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+    </Pool>
+    <Pool Name="mirrorDimension">
+        <Item Name="Nehemiah's Chisel" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+    </Pool>
+    <!-- Super Secret Shop: the vanilla items it can roll; modded ones are added by each mod's compat file when that mod is loaded -->
+    <Pool Name="superSecretShop">
+        <Item Id="20" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Transcendence -->
+        <Item Id="84" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- We Need To Go Deeper! -->
+        <Item Id="262" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Missing Page 2 -->
+        <Item Id="271" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Mystery Sack -->
+        <Item Id="286" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Blank Card -->
+        <Item Id="388" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Key Bum -->
+        <Item Id="389" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Rune Bag -->
+        <Item Id="424" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Sack Head -->
+        <Item Id="500" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Sack of Sacks -->
+        <Item Id="501" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Greed's Gullet -->
+        <Item Id="546" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Dad's Ring -->
+        <Item Id="580" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Red Key -->
+        <Item Id="628" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Death Certificate -->
+        <Item Id="632" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Evil Charm -->
+        <Item Id="667" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Strawman -->
+        <Item Id="675" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Cracked Orb -->
+        <Item Id="701" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Isaac's Tomb -->
+        <Item Id="716" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Keeper's Sack -->
+        <Item Id="719" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Keeper's Box -->
+        <Item Id="139" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Mom's Purse -->
+        <Item Id="195" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Mom's Coin Purse -->
+        <Item Id="217" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Mom's Wig -->
+        <Item Id="439" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Mom's Box -->
+        <Item Id="732" Weight="1" DecreaseBy="1" RemoveOn="0.1"/> <!-- Mom's Ring -->
+        <Item Name="Nehemiah's Hammer" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
+        <Item Name="The Memoir" Weight="1" DecreaseBy="1" RemoveOn="0.1"/>
     </Pool>
 </ItemPools>

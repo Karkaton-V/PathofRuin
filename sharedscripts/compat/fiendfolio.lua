@@ -53,6 +53,12 @@ function FF_COMPAT.BoulderSheet(kindData)
     return BOULDER_SHEETS_FF[kindData.Sheet]
 end
 
+-- Gives stones the Mines rock art while in Golem's Subway, which Fiend Folio dresses as the Mines
+function FF_COMPAT.SubwayStoneVariant()
+    if not FiendFolio or not StageAPI or StageAPI.GetCurrentRoomID() ~= "GolemSubway" then return nil end
+    return POR.ROCKTABLE.SPRITE_VARIANTS.Mines
+end
+
 -- Fiend Folio's worm trinkets that exist in the loaded version, for the Happy Hour pool
 function FF_COMPAT.HappyHourWorms()
     local worms = {}
@@ -70,6 +76,121 @@ function FF_COMPAT.HappyHourKingWorm(player)
     local id = Isaac.GetItemIdByName("King Worm")
     if id and id > 0 and player:HasCollectible(id) then return 1 end
     return 0
+end
+
+-- Rarity odds out of 1000 for each stone kind fed to the Mining Machine, using Fiend Folio's tiers: -2 unobtainable, -1 extremely rare, 0 common, 1 rare, 2 fiendish
+local MINING_ODDS = {
+    Normal = { { 0, 895 }, { 1, 90 }, { 2, 10 }, { -2, 5 } },
+    Tinted = { { 0, 700 }, { 1, 250 }, { 2, 50 } },
+    Golden = { { 0, 500 }, { 1, 400 }, { 2, 98 }, { -1, 2 } },
+}
+
+-- True for Golem and Tainted Golem
+local function isGolem(player)
+    local playerType = player:GetPlayerType()
+    return playerType == FiendFolio.PLAYER.GOLEM or playerType == FiendFolio.PLAYER.BOLEM
+end
+
+-- The machine's own rng, seeded once from its drop seed so each grind rolls something new
+local function machineRng(slot)
+    local data = slot:GetData()
+    if not data.POR_MiningRng then
+        data.POR_MiningRng = RNG()
+        data.POR_MiningRng:SetSeed(math.max(slot.DropSeed, 1), 35)
+    end
+    return data.POR_MiningRng
+end
+
+-- Rolls a rarity tier from a stone kind's odds table
+local function rollRarity(odds, rng)
+    local roll = rng:RandomInt(1000)
+    for _, entry in ipairs(odds) do
+        if roll < entry[2] then return entry[1] end
+        roll = roll - entry[2]
+    end
+    return 0
+end
+
+-- Picks an unlocked rock trinket that never enters the Golem pool, or nil if none is available
+local function pickUnobtainableRock(rng)
+    local list = {}
+    for id, rarity in pairs(FiendFolio.RockTrinkets) do
+        local config = Isaac.GetItemConfig():GetTrinket(id)
+        if rarity == -2 and config and config:IsAvailable() then table.insert(list, id) end
+    end
+    if #list == 0 then return nil end
+    table.sort(list)
+    return list[rng:RandomInt(#list) + 1]
+end
+
+-- Picks a rock trinket of the rolled tier through Fiend Folio's own Golem pool, with its golden roll
+local function pickRockTrinket(rarity, rng)
+    local trinket = rarity == -2 and pickUnobtainableRock(rng) or FiendFolio.GetGolemTrinket({ rarity == -2 and 0 or rarity })
+    if FiendFolio.tryMakeTrinketGolden then trinket = FiendFolio.tryMakeTrinketGolden(trinket) end
+    return trinket
+end
+
+-- Lets Golem feed a held stone to the Mining Machine, which grinds it like a rock trinket and pays out a rock trinket of a rarity set by the stone kind
+function FF_COMPAT.MiningMachineStone(_, slot, collider)
+    if not FiendFolio or not FiendFolio.GetGolemTrinket or not FiendFolio.FF then return end
+    if slot.Variant ~= FiendFolio.FF.MiningMachine.Var then return end
+
+    local player = collider:ToPlayer()
+    if not player or player:IsCoopGhost() or not isGolem(player) then return end
+
+    local pData = player:GetData()
+    local sprite = slot:GetSprite()
+    if not pData.POR_HoldingBoulder or not sprite:IsPlaying("Idle") then return end
+
+    local rng = machineRng(slot)
+    local odds = MINING_ODDS[pData.POR_HoldingBoulderKind] or MINING_ODDS.Normal
+    local trinket = pickRockTrinket(rollRarity(odds, rng), rng)
+
+    POR.ROCKTABLE:StopHolding(player, true)
+    SFXManager():Play(SoundEffect.SOUND_COIN_SLOT)
+
+    FiendFolio:GetEntityData(slot).GrindingTrinket = nil
+    if pData.POR_HoldingBoulderSheet then
+        sprite:ReplaceSpritesheet(5, pData.POR_HoldingBoulderSheet)
+        sprite:LoadGraphics()
+    end
+    sprite:Play("Initiate", true)
+    slot.SubType = trinket
+end
+
+local ANXIETY_STONE_CHANCE = 0.15
+local BIG_ROCK_STONE_MULT = 3
+
+-- True if the player carries Nehemiah's Hammer or Nehemiah's Chisel
+local function holdsNehemiahTool(player)
+    return player:HasCollectible(POR.Items.NEHEMIAHS_HAMMER) or player:HasCollectible(POR.Items.NEHEMIAHS_CHISEL)
+end
+
+-- The Big Rock: Nehemiah's Stones hit 3x harder while the player also has the Hammer, the only tool that makes stones
+function FF_COMPAT.BigRockStoneDamage(player)
+    if not FiendFolio or not player then return 1 end
+    local id = Isaac.GetItemIdByName("The Big Rock")
+    if id and id > 0 and player:HasCollectible(id) and player:HasCollectible(POR.Items.NEHEMIAHS_HAMMER) then return BIG_ROCK_STONE_MULT end
+    return 1
+end
+
+-- Crushing Anxiety: each falling rock has a 15% chance to be one of Nehemiah's Stones instead, dropped on the same enemy and striking like a thrown stone
+function FF_COMPAT.CrushingAnxietyStone(_, effect)
+    local anxiety = FiendFolio and FiendFolio.FF and FiendFolio.FF.CrushingAnxiety
+    if not anxiety or effect.Variant ~= anxiety.Var or effect.SubType ~= anxiety.Sub then return end
+    local data = effect:GetData()
+    if data.POR_AnxietyChecked then return end
+    data.POR_AnxietyChecked = true
+
+    local player = effect.SpawnerEntity and effect.SpawnerEntity:ToPlayer()
+    local target = effect.Parent
+    if not player or not target or not holdsNehemiahTool(player) then return end
+
+    local id = Isaac.GetItemIdByName("Crushing Anxiety")
+    if player:GetCollectibleRNG(id):RandomFloat() >= ANXIETY_STONE_CHANCE then return end
+
+    POR.ROCKTABLE:DropBoulderOn(target, player, POR.ROCKTABLE:RollKind(player))
+    effect:Remove()
 end
 
 return FF_COMPAT

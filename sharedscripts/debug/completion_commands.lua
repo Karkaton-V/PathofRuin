@@ -1,4 +1,4 @@
--- Debug console commands that toggle the completion marks for both Nehemiahs, since the marks are save data no run can reach
+-- Debug console commands that toggle the completion marks for both Nehemiahs, since the marks are save data no run can reach; a picks Nehemiah, b picks Tainted Nehemiah
 
 local COMMANDS = {}
 POR.CompletionCommands = COMMANDS
@@ -7,7 +7,8 @@ local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
 local CONDEMNED_TYPE = POR.PlayerTypes.CONDEMNED
 
 local UNTAINTED_PREFIX = "nehemiah_"
-local TAINTED_PREFIX = "nehemiaht_"
+local SHORTHANDS = { nehmar = "marks", nehall = "all" }
+local CHARACTER_ARGS = { a = NEHEMIAH_TYPE, b = CONDEMNED_TYPE }
 local ALL_TOKEN = "all"
 local REPORT_TOKEN = "marks"
 local HARD_VALUE = 2 -- what a toggle sets a mark to, matching the hard mode value the full marks challenge gates in challenges.lua require
@@ -53,23 +54,38 @@ local function writeMarks(playerType, marks)
     return (pcall(Isaac.SetCompletionMarks, payload))
 end
 
--- Splits "nehemiaht_all" into the character it targets and the token after the prefix, returning nil for any other command
+-- The token after the nehemiah_ prefix, or the one a shorthand stands for; nil for any other command
 local function parseCommand(command)
-    if command:sub(1, #TAINTED_PREFIX) == TAINTED_PREFIX then
-        return CONDEMNED_TYPE, command:sub(#TAINTED_PREFIX + 1)
-    end
+    if SHORTHANDS[command] then return SHORTHANDS[command] end
     if command:sub(1, #UNTAINTED_PREFIX) == UNTAINTED_PREFIX then
-        return NEHEMIAH_TYPE, command:sub(#UNTAINTED_PREFIX + 1)
+        return command:sub(#UNTAINTED_PREFIX + 1)
     end
-    return nil, nil
+    return nil
 end
 
--- Lists every mark and the value it holds, so the state is checkable without opening the menu
-local function reportMarks(marks)
+-- Reads the optional 0-2 value and a/b character from the arguments, in either order
+local function parseArgs(args)
+    local value, playerType
+    for word in string.gmatch(string.lower(args or ""), "%S+") do
+        if CHARACTER_ARGS[word] then
+            playerType = CHARACTER_ARGS[word]
+        elseif tonumber(word) then
+            value = math.max(0, math.min(HARD_VALUE, math.floor(tonumber(word))))
+        end
+    end
+    return value, playerType
+end
+
+-- Lists every mark and the value it holds, or only the marks at one value when given one
+local function reportMarks(marks, onlyValue)
     local parts = {}
     for _, mark in ipairs(MARKS) do
-        parts[#parts + 1] = mark.Token .. "=" .. tostring(marks[mark.Field] or 0)
+        local value = marks[mark.Field] or 0
+        if not onlyValue or value == onlyValue then
+            parts[#parts + 1] = mark.Token .. "=" .. tostring(value)
+        end
     end
+    if #parts == 0 then return "none" end
     return table.concat(parts, " ")
 end
 
@@ -95,13 +111,19 @@ local function applyAll(marks, requested)
     return value
 end
 
--- Handles every nehemiah_ and nehemiaht_ command, reporting what changed back to the console
+-- Handles every nehemiah_ command and its shorthands, reporting what changed and for whom back to the console
 function COMMANDS.OnCommand(_, command, args)
-    local playerType, token = parseCommand(string.lower(command or ""))
+    local token = parseCommand(string.lower(command or ""))
     if not token then return end
 
+    local requested, playerType = parseArgs(args)
+    if not playerType then
+        return "POR: add a (Nehemiah) or b (Tainted Nehemiah), e.g. nehall a"
+    end
+    local who = (playerType == CONDEMNED_TYPE) and "Tainted Nehemiah" or "Nehemiah"
+
     if not playerType or playerType <= 0 then
-        return "POR: that character is not registered, so its marks cannot be reached"
+        return "POR: " .. who .. " is not registered, so the marks cannot be reached"
     end
 
     local marks = readMarks(playerType)
@@ -110,12 +132,7 @@ function COMMANDS.OnCommand(_, command, args)
     end
 
     if token == REPORT_TOKEN then
-        return "POR marks: " .. reportMarks(marks)
-    end
-
-    local requested = tonumber(args)
-    if requested then
-        requested = math.max(0, math.min(HARD_VALUE, math.floor(requested)))
+        return "POR " .. who .. " marks: " .. reportMarks(marks, requested)
     end
 
     local label
@@ -132,7 +149,26 @@ function COMMANDS.OnCommand(_, command, args)
     if not writeMarks(playerType, marks) then
         return "POR: Isaac.SetCompletionMarks refused the write"
     end
-    return "POR: " .. label
+    return "POR " .. who .. ": " .. label
+end
+
+-- Lists the commands in REPENTOGON's console autocomplete, where that console is available
+function COMMANDS.RegisterConsoleCommands()
+    if type(Console) ~= "table" or type(Console.RegisterCommand) ~= "function" then return end
+
+    local usage = " [0-2] [a|b]   a = Nehemiah, b = Tainted Nehemiah"
+    local entries = {
+        { "nehemiah_marks", "Lists a Nehemiah's completion marks, or only those at the given value" },
+        { "nehmar", "Shorthand for nehemiah_marks" },
+        { "nehemiah_all", "Toggles or sets every completion mark for a Nehemiah" },
+        { "nehall", "Shorthand for nehemiah_all" },
+    }
+    for _, mark in ipairs(MARKS) do
+        entries[#entries + 1] = { UNTAINTED_PREFIX .. mark.Token, "Toggles or sets the " .. mark.Token .. " completion mark for a Nehemiah" }
+    end
+    for _, entry in ipairs(entries) do
+        pcall(Console.RegisterCommand, entry[1], entry[2], entry[1] .. usage, false, AutocompleteType and AutocompleteType.NONE or 0)
+    end
 end
 
 

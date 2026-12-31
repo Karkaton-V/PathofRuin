@@ -70,10 +70,19 @@ include("nehemiahscripts.items.masons")
 
 -- Loaded after the files they hook into, so the bomb tests, raid reward override and raid boss swap attach to tables that already exist
 include("sharedscripts.compat.fiendfolio")
+include("sharedscripts.compat.epiphany")
 include("sharedscripts.compat.ashmod")
 include("sharedscripts.compat.stageapi")
 include("sharedscripts.compat.godsgambit")
 include("sharedscripts.compat.old_wardrobe")
+include("sharedscripts.compat.andromeda")
+include("sharedscripts.compat.anathema")
+include("sharedscripts.compat.becky")
+include("sharedscripts.compat.birthcake")
+include("sharedscripts.compat.otherside")
+include("sharedscripts.compat.revelations")
+include("sharedscripts.compat.sacred_dreams")
+include("sharedscripts.compat.community_remix")
 include("nehemiahscripts.compat.nehemiahs_chisel")
 
 -- The nehemiah_ and nehemiaht_ console commands that toggle completion marks
@@ -86,6 +95,7 @@ include("nehemiahscripts.trinkets.butterfly_wings")
 -- -- -- Pickups
 include("nehemiahscripts.pickups.radiant_cards")
 include("nehemiahscripts.pickups.other_cards")
+include("nehemiahscripts.pickups.radiant_tarot_cloth")
 
 -- Must load after RadiantCards/OtherCards; reads the card id tables
 include("nehemiahscripts.pickups.card_pool")

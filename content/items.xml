@@ -4,8 +4,8 @@
     <active  id="1"   name="Happy Hour" gfx="happy_hour.png" description="Benefits of Nobility" quality="1" maxcharges="3" chargetype="normal" cache="all" />
     <active  id="2"   name="Nehemiah's Hammer" gfx="nehemiahs_hammer.png" description="I'm Gonna Wreck It!" quality="3" maxcharges="90" chargetype="timed" cache="weapon" />
     <active  id="3"   name="Gold Brick" gfx="gold_brick.png" description="Feel the Mercy" quality="3" maxcharges="3" chargetype="normal" cache="tearflag, tearcolor" />
-    <active  id="4"   name="Book of Ezra" gfx="book_of_ezra.png" description="Ab Ipso Ferro" quality="4" maxcharges="6" chargetype="normal" tag="book" cache="all" />
-    <active  id="5"   name="Book of Nehemiah" gfx="book_of_nehemiah.png" description="Ab Ordine Libertas" quality="0" maxcharges="6" chargetype="normal" tag="book" cache="all" hidden="true" />
+    <active  id="4"   name="Book of Ezra" gfx="book_of_ezra.png" description="Ab Ipso Ferro" quality="4" maxcharges="6" chargetype="normal" tags="book" cache="all" />
+    <active  id="5"   name="Book of Nehemiah" gfx="book_of_nehemiah.png" description="Ab Ordine Libertas" quality="0" maxcharges="6" chargetype="normal" tags="book" cache="all" hidden="true" />
 
     <passive  id="6"  name="Golden Apple" gfx="golden_apple.png" description="Deus-Ex-Machina" quality="2" cache="all" />
     <passive  id="7"  name="Holy Smokes!" gfx="holy_smokes.png" description="Return of the Torch" quality="2"/>
