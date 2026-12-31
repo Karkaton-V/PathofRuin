@@ -83,6 +83,7 @@ include("sharedscripts.compat.otherside")
 include("sharedscripts.compat.revelations")
 include("sharedscripts.compat.sacred_dreams")
 include("sharedscripts.compat.community_remix")
+include("sharedscripts.compat.minimapapi")
 include("nehemiahscripts.compat.nehemiahs_chisel")
 
 -- The nehemiah_ and nehemiaht_ console commands that toggle completion marks

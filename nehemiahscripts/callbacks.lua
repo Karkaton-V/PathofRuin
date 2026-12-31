@@ -250,6 +250,11 @@ table.insert(POR.ROCKTABLE.TintedPickupOverrides, POR.EpiphanyCompat.DarkRockTin
 table.insert(POR.HappyHourOnUse,           POR.AshModCompat.HappyHourEarworm)
 table.insert(POR.ROCKTABLE.HandsFullTests, POR.AshModCompat.IsHoldingGloop)
 
+-- MinimapAPI compat (Super Secret Shop map icon)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.MinimapAPICompat.Register)
+POR:AddCallback(ModCallbacks.MC_POST_RENDER,      POR.MinimapAPICompat.KeepShopIcon)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,   POR.MinimapAPICompat.ForgetShopRoom)
+
 -- StageAPI compat (leaves the Super Secret Shop backdrop alone)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.RegisterCallbacks)
 
