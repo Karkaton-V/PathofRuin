@@ -1,4 +1,4 @@
--- Debug console commands that toggle the completion marks for both Nehemiahs, since the marks are save data no run can reach; a picks Nehemiah, b picks Tainted Nehemiah
+-- Debug console commands that toggle the completion marks for both Nehemiahs, since the marks are save data no run can reach; a picks Nehemiah, b picks Tainted Nehemiah; nehcards unlocks the Radiant and Misprinted cards
 
 local COMMANDS = {}
 POR.CompletionCommands = COMMANDS
@@ -28,6 +28,10 @@ local MARKS = {
     { Token = "mother",     Field = "Mother" },
     { Token = "beast",      Field = "Beast" },
 }
+
+local CARDS_COMMAND = "nehcards"
+-- Achievement each Radiant and Misprinted card is gated on in pocketitems.xml; each one unlocks cards and nothing else
+local CARD_ACHIEVEMENTS = { "POR_RCards", "POR_Magician", "POR_Chariot", "POR_Hermit", "POR_MJustice", "POR_MHierophant" }
 
 local MARK_BY_TOKEN = {}
 for _, mark in ipairs(MARKS) do
@@ -111,8 +115,28 @@ local function applyAll(marks, requested)
     return value
 end
 
+-- Unlocks every Radiant and Misprinted card achievement, or locks them all again when given 0, leaving marks and every other unlock alone
+local function setCardAchievements(args)
+    local lock = string.match(args or "", "^%s*0%s*$") ~= nil
+    local data = Isaac.GetPersistentGameData()
+    local changed = 0
+    for _, name in ipairs(CARD_ACHIEVEMENTS) do
+        local id = Isaac.GetAchievementIdByName(name)
+        if id and id > Achievement.DEAD_GOD then
+            if lock and data:Unlocked(id) then
+                Isaac.ExecuteCommand("lockachievement " .. id)
+                changed = changed + 1
+            elseif not lock and data:TryUnlock(id) then
+                changed = changed + 1
+            end
+        end
+    end
+    return "POR: " .. (lock and "locked " or "unlocked ") .. changed .. " card achievement(s) of " .. #CARD_ACHIEVEMENTS
+end
+
 -- Handles every nehemiah_ command and its shorthands, reporting what changed and for whom back to the console
 function COMMANDS.OnCommand(_, command, args)
+    if string.lower(command or "") == CARDS_COMMAND then return setCardAchievements(args) end
     local token = parseCommand(string.lower(command or ""))
     if not token then return end
 
@@ -169,6 +193,7 @@ function COMMANDS.RegisterConsoleCommands()
     for _, entry in ipairs(entries) do
         pcall(Console.RegisterCommand, entry[1], entry[2], entry[1] .. usage, false, AutocompleteType and AutocompleteType.NONE or 0)
     end
+    pcall(Console.RegisterCommand, CARDS_COMMAND, "Unlocks every Radiant and Misprinted card, or locks them again with 0", CARDS_COMMAND .. " [0]", false, AutocompleteType and AutocompleteType.NONE or 0)
 end
 
 
