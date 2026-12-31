@@ -229,18 +229,19 @@ end
 
 -- Once the Nehemiah track is complete, Soul Hearts have a 10% chance to spawn as a Cement Heart
 local SOUL_HEART_REPLACE_CHANCE = 0.10
-local SOUL_HEART_REPLACE_SHIFT = 46
+local SOUL_HEART_REPLACE_SHIFT = 35
+local SOUL_HEART_REPLACE_WARMUP = 3
 
--- Rolls once from the heart's own seed, so the same heart gives the same result on re-entry, Continue and every later selection
-function CEMENT_HEART.OnHeartSelection(_, pickup, variant, subType)
-    if variant ~= PickupVariant.PICKUP_HEART then return end
-    if subType ~= HeartSubType.HEART_SOUL and subType ~= HeartSubType.HEART_HALF_SOUL then return end
+-- Rolls from the heart's own final seed when it spawns, so the same heart gives the same result on re-entry and Continue; a swapped heart is saved as a Cement Heart and never rolls again
+function CEMENT_HEART.OnHeartInit(_, pickup)
+    if pickup.SubType ~= HeartSubType.HEART_SOUL and pickup.SubType ~= HeartSubType.HEART_HALF_SOUL then return end
     if not POR:IsNehemiahTrackComplete() then return end
     local rng = RNG()
     rng:SetSeed(math.max(pickup.InitSeed, 1), SOUL_HEART_REPLACE_SHIFT)
+    for _ = 1, SOUL_HEART_REPLACE_WARMUP do rng:Next() end
     if rng:RandomFloat() >= SOUL_HEART_REPLACE_CHANCE then return end
 
-    return { variant, CEMENT_HEART.SUBTYPE_SINGLE }
+    pickup:Morph(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, CEMENT_HEART.SUBTYPE_SINGLE, true, true, true)
 end
 
 --#endregion

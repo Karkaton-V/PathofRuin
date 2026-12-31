@@ -164,7 +164,7 @@ POR:AddCallback(ModCallbacks.MC_GET_CARD, POR.CardPool.OnGetCard)
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,      POR.CementHeart.FixPickupSprite, PickupVariant.PICKUP_HEART)
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_UPDATE,    POR.CementHeart.OnPickupUpdate,  PickupVariant.PICKUP_HEART)
 POR:AddCallback(ModCallbacks.MC_PRE_PICKUP_COLLISION,  POR.CementHeart.OnPickupCollide, PickupVariant.PICKUP_HEART)
-POR:AddCallback(ModCallbacks.MC_POST_PICKUP_SELECTION, POR.CementHeart.OnHeartSelection)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT, POR.CementHeart.OnHeartInit, PickupVariant.PICKUP_HEART)
 
 -- Cement Heart, Custom Health API hooks
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_DAMAGED, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnHealthDamaged)

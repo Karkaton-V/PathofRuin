@@ -9,7 +9,6 @@ local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 local UPGRADED_MULT = 2
 local PLAYER_UPDATES_PER_SECOND = 60
 local MOONLIGHT_EXTRA_FADE_FRAMES = 5 * PLAYER_UPDATES_PER_SECOND
-local FIRE_SEEK_SPEED = 4.5
 local FIRE_SEEK_ENEMY_RADIUS = 120
 local FIRE_REACH = 12
 local FIRE_FIELD_REFRESH_FRAMES = 15
@@ -161,7 +160,7 @@ local function refreshFireField()
     return fireField
 end
 
--- Next point on the way to the nearest lit fire, or nil if none can be reached
+-- Next tile on the way to the nearest lit fire, or the fire itself once beside it; nil if none can be reached
 local function nextFireStep(field, position)
     local room = POR.game:GetRoom()
     local index = room:GetGridIndex(position)
@@ -210,7 +209,7 @@ local function enemyNear(spider, data)
     return data.POR_FireSeekEnemyNear
 end
 
--- Nehemiah's upgraded cake: Rock Blue Spiders walk into lit fires and become Coal Blue Spiders, unless an enemy is close
+-- Nehemiah's upgraded cake: Rock Blue Spiders walk into lit fires and become Coal Blue Spiders, unless an enemy is close; the next tile on the route becomes the spider's own wander target, so it scuttles there with its usual hop
 function BIRTHCAKE_COMPAT.RockSpiderSeekFire(_, spider)
     if not BirthcakeRebaked then return end
     local data = spider:GetData()
@@ -230,7 +229,7 @@ function BIRTHCAKE_COMPAT.RockSpiderSeekFire(_, spider)
 
     local target = nextFireStep(field, spider.Position)
     if not target then return end
-    spider.Velocity = spider.Velocity * 0.6 + (target - spider.Position):Resized(FIRE_SEEK_SPEED) * 0.4
+    spider.TargetPosition = target
 end
 
 return BIRTHCAKE_COMPAT
