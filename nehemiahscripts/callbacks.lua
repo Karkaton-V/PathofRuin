@@ -119,6 +119,11 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,     POR.GoldBrickClearAll)
 POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.GoldenAppleTakeDamage, EntityType.ENTITY_PLAYER)
 POR:AddCallback(ModCallbacks.MC_PRE_TEAR_COLLISION, POR.GoldenAppleRazorGold)
 
+-- Abyss locusts
+POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, POR.AbyssLocusts.OnNewLevel)
+POR:AddCallback(ModCallbacks.MC_USE_ITEM, POR.AbyssLocusts.OnAbyssUse, CollectibleType.COLLECTIBLE_ABYSS)
+POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.AbyssLocusts.OnTakeDamage)
+
 -- Happy Hour
 POR:AddPriorityCallback(ModCallbacks.MC_EVALUATE_CACHE, CallbackPriority.LATE, POR.HappyHourEvaluateCache)
 POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,  POR.HappyHourClearAll)

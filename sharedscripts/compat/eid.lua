@@ -159,6 +159,23 @@ if EID then
 
     EID:addSynergyCondition(POR.Items.GOLDEN_APPLE, CollectibleType.COLLECTIBLE_APPLE, "Razor blade tears have a 50% chance to turn enemies to gold")
 
+    local ABYSS_LINES = {
+        [POR.Items.HAPPY_HOUR] = "1 burgundy locust that deals 33-200% of Isaac's damage, rolled each hit",
+        [POR.Items.GOLD_BRICK] = "1 gold locust that deals 1x Isaac's damage plus 0.01x per coin held, up to 9.99x",
+        [POR.Items.GOLDEN_APPLE] = "1 gold locust that deals 1x Isaac's damage plus 0.01x per coin held, up to 9.99x",
+        [POR.Items.BOOK_OF_EZRA] = "1 white locust that deals 1.5x Isaac's damage, 0.1x less each floor, down to 1x",
+        [POR.Items.BOOK_OF_NEHEMIAH] = "1 white locust that deals 1.5x Isaac's damage, 0.1x less each floor, down to 1x",
+        [POR.Items.HOLY_SMOKES] = "1 orange locust that burns enemies",
+        [POR.Items.CURSED_RING] = "1 dark purple locust that {{Sealed}} seals enemies",
+        [POR.Items.PISTANTHROPHOBIA] = "1 dark purple locust that {{Sealed}} seals enemies",
+        [POR.Items.SPIKE] = "1 big fast brown locust",
+        [POR.Items.ORPIMENT] = "1 small light green locust that poisons enemies like Orpiment",
+        [POR.Items.AMMONIAC] = "3 small locusts: an orange one that burns, a grey one that confuses and a light blue one that freezes",
+    }
+    for item, text in pairs(ABYSS_LINES) do
+        EID:addAbyssSynergiesCondition(item, text)
+    end
+
     -- Transformation Pointers
     EID:assignTransformation("collectible", POR.Items.BOOK_OF_EZRA, EID.TRANSFORMATION["BOOKWORM"])
 

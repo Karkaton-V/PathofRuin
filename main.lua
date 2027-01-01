@@ -67,6 +67,7 @@ include("nehemiahscripts.items.old_brick")
 include("nehemiahscripts.items.gold_brick")
 include("nehemiahscripts.items.memoir")
 include("nehemiahscripts.items.masons")
+include("nehemiahscripts.items.abyss_locusts")
 
 -- Loaded after the files they hook into, so the bomb tests, raid reward override and raid boss swap attach to tables that already exist
 include("sharedscripts.compat.fiendfolio")
