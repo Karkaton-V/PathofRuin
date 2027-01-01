@@ -302,37 +302,60 @@ table.insert(CEMENT_HEART.BreakHandlers, CEMENT_HEART.BreakPetrify)
 
 local TINTED_DROP_RADIUS = 40
 local tintedRockBreaks = {}
+local freshSoulHearts = {}
 
 -- True for a soul or half soul heart subtype
 local function isSoulHeart(subType)
     return subType == HeartSubType.HEART_SOUL or subType == HeartSubType.HEART_HALF_SOUL
 end
 
--- Remembers where a tinted or super special rock broke this frame while Tainted Nehemiah is in the run, so its soul hearts can become Cement Hearts
-function CEMENT_HEART.OnTintedRockDestroyed(_, rock, gridType)
-    if gridType ~= GridEntityType.GRID_ROCKT and gridType ~= GridEntityType.GRID_ROCK_SS then return end
-    if not PlayerManager.AnyoneIsPlayerType(POR.PlayerTypes.CONDEMNED) then return end
-    table.insert(tintedRockBreaks, { Position = rock.Position, Frame = Game():GetFrameCount() })
+-- Turns a soul heart into a Cement Heart in place
+local function cementFromSoul(pickup)
+    pickup:Morph(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, CEMENT_HEART.SUBTYPE_SINGLE, true, true, true)
 end
 
--- A soul heart dropping from a tinted rock that just broke turns into a Cement Heart once, as it spawns; saved pickups never match again
-function CEMENT_HEART.OnTintedRockHeartInit(_, pickup)
-    if #tintedRockBreaks == 0 or not isSoulHeart(pickup.SubType) then return end
-    local frame = Game():GetFrameCount()
-    for i = #tintedRockBreaks, 1, -1 do
-        local record = tintedRockBreaks[i]
-        if frame - record.Frame > 1 then
-            table.remove(tintedRockBreaks, i)
-        elseif pickup.Position:Distance(record.Position) < TINTED_DROP_RADIUS then
-            pickup:Morph(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, CEMENT_HEART.SUBTYPE_SINGLE, true, true, true)
-            return
-        end
+-- Drops records older than one frame from a list of { Frame = ... } entries
+local function pruneOld(list, frame)
+    for i = #list, 1, -1 do
+        if frame - list[i].Frame > 1 then table.remove(list, i) end
     end
 end
 
--- Forgets tinted rock breaks from the previous room
+-- A tinted or super special rock breaking while Tainted Nehemiah is in the run turns the soul hearts it just dropped into Cement Hearts; the rock spawns its drop before this callback, so hearts from this frame are matched here and later ones by the record
+function CEMENT_HEART.OnTintedRockDestroyed(_, rock, gridType)
+    if gridType ~= GridEntityType.GRID_ROCKT and gridType ~= GridEntityType.GRID_ROCK_SS then return end
+    if not PlayerManager.AnyoneIsPlayerType(POR.PlayerTypes.CONDEMNED) then return end
+    local frame = Game():GetFrameCount()
+    pruneOld(freshSoulHearts, frame)
+    for i = #freshSoulHearts, 1, -1 do
+        local heart = freshSoulHearts[i].Pickup
+        if heart:Exists() and isSoulHeart(heart.SubType) and heart.Position:Distance(rock.Position) < TINTED_DROP_RADIUS then
+            table.remove(freshSoulHearts, i)
+            cementFromSoul(heart)
+        end
+    end
+    table.insert(tintedRockBreaks, { Position = rock.Position, Frame = frame })
+end
+
+-- Notes each soul heart as it spawns, and turns it into a Cement Heart at once if a tinted rock just broke beside it; saved pickups never match again
+function CEMENT_HEART.OnTintedRockHeartInit(_, pickup)
+    if not isSoulHeart(pickup.SubType) or not PlayerManager.AnyoneIsPlayerType(POR.PlayerTypes.CONDEMNED) then return end
+    local frame = Game():GetFrameCount()
+    pruneOld(tintedRockBreaks, frame)
+    for _, record in ipairs(tintedRockBreaks) do
+        if pickup.Position:Distance(record.Position) < TINTED_DROP_RADIUS then
+            cementFromSoul(pickup)
+            return
+        end
+    end
+    pruneOld(freshSoulHearts, frame)
+    table.insert(freshSoulHearts, { Pickup = pickup, Frame = frame })
+end
+
+-- Forgets tinted rock breaks and fresh hearts from the previous room
 function CEMENT_HEART.ClearTintedRockBreaks()
     tintedRockBreaks = {}
+    freshSoulHearts = {}
 end
 
 -- Tainted Nehemiah's own tinted stones drop a Cement Heart where they would drop a soul heart
