@@ -157,6 +157,8 @@ if EID then
         end
     end
 
+    EID:addSynergyCondition(POR.Items.GOLDEN_APPLE, CollectibleType.COLLECTIBLE_APPLE, "Razor blade tears have a 50% chance to turn enemies to gold")
+
     -- Transformation Pointers
     EID:assignTransformation("collectible", POR.Items.BOOK_OF_EZRA, EID.TRANSFORMATION["BOOKWORM"])
 

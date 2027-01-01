@@ -28,3 +28,16 @@ function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, count
     for _, onTrigger in ipairs(POR.GoldenAppleOnTrigger) do onTrigger(player) end
     player:RemoveCollectible(GOLDENAPPLE_ITEM_ID)
 end
+
+local APPLE_GOLD_CHANCE = 0.5
+local APPLE_GOLD_FRAMES = 150
+
+-- Golden Apple + Apple!: a razor blade tear has a 50% chance to turn the enemy it hits to gold, like Midas' Touch
+function POR.GoldenAppleRazorGold(_, tear, collider)
+    if tear.Variant ~= TearVariant.RAZOR then return end
+    local player = tear.SpawnerEntity and tear.SpawnerEntity:ToPlayer()
+    if not player or not player:HasCollectible(GOLDENAPPLE_ITEM_ID) or not player:HasCollectible(CollectibleType.COLLECTIBLE_APPLE) then return end
+    if not collider:IsVulnerableEnemy() or collider:HasEntityFlags(EntityFlag.FLAG_FRIENDLY) then return end
+    if player:GetCollectibleRNG(GOLDENAPPLE_ITEM_ID):RandomFloat() >= APPLE_GOLD_CHANCE then return end
+    collider:AddMidasFreeze(EntityRef(player), APPLE_GOLD_FRAMES)
+end

@@ -117,6 +117,7 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,     POR.GoldBrickClearAll)
 
 -- Golden Apple; filtered to players so enemy damage never reaches it
 POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.GoldenAppleTakeDamage, EntityType.ENTITY_PLAYER)
+POR:AddCallback(ModCallbacks.MC_PRE_TEAR_COLLISION, POR.GoldenAppleRazorGold)
 
 -- Happy Hour
 POR:AddPriorityCallback(ModCallbacks.MC_EVALUATE_CACHE, CallbackPriority.LATE, POR.HappyHourEvaluateCache)
@@ -250,6 +251,8 @@ table.insert(POR.HappyHourExtraWorms,         POR.FiendFolioCompat.HappyHourKing
 POR:AddCallback(ModCallbacks.MC_PRE_SLOT_COLLISION, POR.FiendFolioCompat.MiningMachineStone)
 POR:AddCallback(ModCallbacks.MC_POST_EFFECT_UPDATE, POR.FiendFolioCompat.CrushingAnxietyStone)
 table.insert(POR.HammerSynergies.ImpactDamageMultipliers, POR.FiendFolioCompat.BigRockStoneDamage)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.FiendFolioCompat.WrapNursingHeal)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.FiendFolioCompat.RegisterEID)
 
 -- Epiphany compat
 table.insert(POR.HammerSynergies.ImpactHooks,     POR.EpiphanyCompat.AncientMarkCollapse)
