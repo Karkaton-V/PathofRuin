@@ -294,8 +294,7 @@ POR:AddPriorityCallback(ModCallbacks.MC_POST_NPC_DEATH, CallbackPriority.LATE, P
 -- Birthcake: Rebaked compat (both Nehemiahs' cakes and their Mom's Box upgrades)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.BirthcakeCompat.Register)
 POR:AddCallback(ModCallbacks.MC_POST_NPC_INIT, POR.BirthcakeCompat.RockSpiderInit, EntityType.ENTITY_ROCK_SPIDER)
-POR:AddPriorityCallback(ModCallbacks.MC_USE_ITEM, CallbackPriority.EARLY, POR.BirthcakeCompat.BookChargeBack, POR.Items.BOOK_OF_EZRA)
-POR:AddPriorityCallback(ModCallbacks.MC_USE_ITEM, CallbackPriority.EARLY, POR.BirthcakeCompat.BookChargeBack, POR.Items.BOOK_OF_NEHEMIAH)
+table.insert(POR.CementHeart.BreakHandlers, POR.BirthcakeCompat.ConcreteMites)
 POR:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, POR.BirthcakeCompat.RockSpiderSeekFire, FamiliarVariant.BLUE_SPIDER)
 
 -- TBOI Otherside Retempered compat (The Transmitter)

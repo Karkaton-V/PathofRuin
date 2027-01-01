@@ -7,8 +7,8 @@ local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
 local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 
 local UPGRADED_MULT = 2
-local PLAYER_UPDATES_PER_SECOND = 60
-local MOONLIGHT_EXTRA_FADE_FRAMES = 5 * PLAYER_UPDATES_PER_SECOND
+local CONCRETE_MITES_MIN, CONCRETE_MITES_MAX = 1, 3
+local CONCRETE_MITES_COAL_MULT = 1.25
 local FIRE_SEEK_ENEMY_RADIUS = 120
 local FIRE_REACH = 12
 local FIRE_FIELD_REFRESH_FRAMES = 15
@@ -43,7 +43,7 @@ function BIRTHCAKE_COMPAT.Register()
     if not api then return end
 
     api:AddBirthcakePickupText(NEHEMIAH_TYPE, "Secret Friends", "Nehemiah's")
-    api:AddTaintedBirthcakePickupText(TAINTED_NEHEMIAH_TYPE, "Solar Power", NEHEMIAH_TYPE, "Tainted Nehemiah's", "The Condemned's")
+    api:AddTaintedBirthcakePickupText(TAINTED_NEHEMIAH_TYPE, "Concrete Mites", NEHEMIAH_TYPE, "Tainted Nehemiah's", "The Condemned's")
     api:AddBirthcakeSprite(NEHEMIAH_TYPE, { SpritePath = "gfx/items/trinkets/nehemiah_birthcake.png" })
     api:AddBirthcakeSprite(TAINTED_NEHEMIAH_TYPE, { SpritePath = "gfx/items/trinkets/nehemiahb_birthcake.png" })
     pcall(api.AddEIDDescription, api, NEHEMIAH_TYPE, { en_us = {
@@ -51,8 +51,8 @@ function BIRTHCAKE_COMPAT.Register()
         upgradedLine("Rock Blue Spiders walk into lit fires to become Coal Blue Spiders"),
     } })
     pcall(api.AddEIDDescription, api, TAINTED_NEHEMIAH_TYPE, { en_us = {
-        "Book of Ezra and Book of Nehemiah give a charge back after each use",
-        upgradedLine("The Moonlight stat increase fades over an extra 5 seconds"),
+        "{{CementHeart}} A Cement Heart breaking spawns 1-3 Rock Blue Spiders",
+        upgradedLine("They are 1.25x as likely to be Coal Blue Spiders"),
     } })
 end
 
@@ -78,24 +78,14 @@ function BIRTHCAKE_COMPAT.RockSpiderInit(_, npc)
     POR.SpawnRockSpider(position, Vector.Zero, player, shell)
 end
 
--- Tainted Nehemiah's cake: a book use hands back one charge (more with a stronger cake) on the next frame
-function BIRTHCAKE_COMPAT.BookChargeBack(_, item, rng, player, flags, slot)
+-- Tainted Nehemiah's cake, Concrete Mites: a breaking Cement Heart spawns 1-3 Rock Blue Spiders, 1.25x as likely to be Coal with the cake upgraded
+function BIRTHCAKE_COMPAT.ConcreteMites(player)
     if not BirthcakeRebaked or not BirthcakeRebaked:PlayerTypeHasBirthcake(player, TAINTED_NEHEMIAH_TYPE) then return end
-    if slot == nil or slot < 0 then return end
-
-    local charges = math.max(1, BirthcakeRebaked:GetTrinketMult(player))
-    POR.scrum_master_schedule.Schedule(1, function()
-        if player and player:Exists() and player:GetActiveItem(slot) == item then
-            local maxCharges = Isaac.GetItemConfig():GetCollectible(item).MaxCharges
-            player:SetActiveCharge(math.min(maxCharges, player:GetActiveCharge(slot) + charges), slot)
-        end
-    end)
-end
-
--- Tainted Nehemiah's upgraded cake: Moonlight's stat increase fades over 5 more seconds
-function BIRTHCAKE_COMPAT.MoonlightExtraFadeFrames(player)
-    if not BirthcakeRebaked or not cakeUpgraded(player, TAINTED_NEHEMIAH_TYPE) then return 0 end
-    return MOONLIGHT_EXTRA_FADE_FRAMES
+    local coalMult = cakeUpgraded(player, TAINTED_NEHEMIAH_TYPE) and CONCRETE_MITES_COAL_MULT or 1
+    for _ = 1, math.random(CONCRETE_MITES_MIN, CONCRETE_MITES_MAX) do
+        local vel = Vector.FromAngle(math.random() * 360) * (math.random() * 4 + 2)
+        POR.SpawnRockSpider(player.Position, vel, player, nil, coalMult)
+    end
 end
 
 local fireField = { RoomKey = nil, NextRefresh = 0, Dist = nil, Fires = nil }
