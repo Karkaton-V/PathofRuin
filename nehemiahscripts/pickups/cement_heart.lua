@@ -246,4 +246,18 @@ end
 
 --#endregion
 
+--#region Saving
+
+-- Custom Health API leaves saving to the mod that bundles it, so without Fiend Folio nothing kept Cement Hearts across Exit and Continue; the backup goes in this run's save
+function CEMENT_HEART.OnHealthSave(_, backup)
+    POR:RunSave(nil, true).CustomHealthBackup = backup
+end
+
+-- Hands the saved backup back to Custom Health API when a run is continued
+function CEMENT_HEART.OnHealthLoad()
+    return POR:RunSave(nil, true).CustomHealthBackup
+end
+
+--#endregion
+
 return CEMENT_HEART

@@ -170,6 +170,8 @@ POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT, POR.CementHeart.OnHeartInit, P
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_DAMAGED, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnHealthDamaged)
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_RENDER, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnRenderHeart)
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.POST_SUMPTORIUM_CLOT_INIT, CustomHealthAPI.Enums.CallbackPriorities.LATE, POR.CementHeart.OnClotInit, POR.CementHeart.KEY)
+POR:AddCallback(CustomHealthAPI.Enums.Callbacks.ON_SAVE, POR.CementHeart.OnHealthSave)
+POR:AddCallback(CustomHealthAPI.Enums.Callbacks.ON_LOAD, POR.CementHeart.OnHealthLoad)
 
 -- Other Cards (Misprinted Hierophant/Justice, Suicide King, King of Clubs, Jack of Diamonds, Graceful/Disgraceful Charity)
 POR:AddCallback(ModCallbacks.MC_USE_CARD,             POR.OtherCards.OnUseCard)
