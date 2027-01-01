@@ -61,7 +61,7 @@ if EID then
 
 
     -- Birthrights
-    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into rock spiders#{{Indent}} Rock spiders act like blue spiders, but their rock shell takes the first hit, leaving a blue spider behind#{{Indent}} Some are Coal Spiders, which leave a fire, or Fool's Gold Spiders, which turn the enemy they hit to gold and drop coins", "Nehemiah")
+    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into rock spiders#{{Indent}} Rock spiders act like blue spiders, but their rock shell takes the first hit, leaving a blue spider behind#{{Indent}} Some are Tinted Rock Spiders, which pay out like a tinted rock, or Coal Spiders, which leave a fire", "Nehemiah")
     EID:addBirthright(POR.PlayerTypes.CONDEMNED, "{{SoulofNehemiah}} {{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra becomes {{Collectible" .. POR.Items.BOOK_OF_NEHEMIAH .. "}} Book of Nehemiah#Let loose the chains of fate and reclaim your rightful glory", "The Condemned")
 
     -- Active Items

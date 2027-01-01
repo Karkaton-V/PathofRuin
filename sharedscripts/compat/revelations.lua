@@ -70,7 +70,7 @@ function REVELATIONS_COMPAT.WanderingSoulNehemiah(_, soul)
     soulData.HairSprite:SetFrame("HeadDown", 0)
 end
 
--- Mirror Bombs in the Super Secret Shop: it reflects a secret room, but the spiders come out as rock blue spiders, each as likely to be tinted or Fool's Gold as a Nehemiah stone is tinted or golden
+-- Mirror Bombs in the Super Secret Shop: it reflects a secret room, but the spiders come out as rock blue spiders, each as likely to be tinted as a Nehemiah stone
 function REVELATIONS_COMPAT.MirrorBombSecretShop(_, bomb)
     if not REVEL or not bomb:IsDead() or not POR.InSecretShop() then return end
     local data = REVEL.GetData(bomb)
@@ -84,15 +84,9 @@ function REVELATIONS_COMPAT.MirrorBombSecretShop(_, bomb)
         shards = REVEL.GetCollectibleSum(revId("MIRROR") or 0) + REVEL.GetCollectibleSum(revId("MIRROR2") or 0)
     end
     for _ = 1, MIRROR_BOMB_SPIDERS + 2 * shards do
-        local kind = POR.ROCKTABLE:RollKind(player)
-        local shell = POR.ROCK_SPIDER_ROCK
-        if kind == POR.ROCKTABLE.KIND_TINTED then
-            shell = POR.ROCK_SPIDER_TINTED
-        elseif kind == POR.ROCKTABLE.KIND_GOLDEN then
-            shell = POR.ROCK_SPIDER_GOLD
-        end
+        local tinted = POR.ROCKTABLE:RollKind(player) == POR.ROCKTABLE.KIND_TINTED
         local vel = RandomVector() * (math.random() * 4 + 2)
-        POR.SpawnRockSpider(bomb.Position, vel, player, shell)
+        POR.SpawnRockSpider(bomb.Position, vel, player, tinted and POR.ROCK_SPIDER_TINTED or POR.ROCK_SPIDER_ROCK)
     end
 end
 

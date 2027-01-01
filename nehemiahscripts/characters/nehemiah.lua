@@ -297,34 +297,30 @@ local COAL_FIRE_TIMEOUT = 90
 POR.ROCK_SPIDER_ROCK = "Rock"
 POR.ROCK_SPIDER_TINTED = "Tinted"
 POR.ROCK_SPIDER_COAL = "Coal"
-POR.ROCK_SPIDER_GOLD = "FoolsGold"
 
 local ROCK_SPIDER_SHELLS = {
     [POR.ROCK_SPIDER_ROCK]   = { Anm2 = "gfx/818.000_rock spider 1.anm2" },
     [POR.ROCK_SPIDER_TINTED] = { Anm2 = "gfx/818.001_tinted rock spider 1.anm2" },
     [POR.ROCK_SPIDER_COAL]   = { Anm2 = "gfx/818.002_coal spider 1.anm2" },
-    [POR.ROCK_SPIDER_GOLD]   = { Anm2 = "gfx/818.000_rock spider 1.anm2", Color = Color(1, 0.85, 0.35, 1, 0.25, 0.18, 0) },
 }
 
--- Dresses a spider in a shell's sprite and colour, playing the given animation
+-- Dresses a spider in a shell's sprite, playing the given animation
 local function dressShell(spider, shell, animation)
-    local shellData = ROCK_SPIDER_SHELLS[shell]
     local sprite = spider:GetSprite()
-    sprite:Load(shellData.Anm2, true)
+    sprite:Load(ROCK_SPIDER_SHELLS[shell].Anm2, true)
     sprite:Play(animation, true)
-    sprite.Color = shellData.Color or Color.Default
     spider:GetData().POR_RockShell = shell
 end
 
--- Rolls a shell the way a thrown stone rolls its kind, so the same hooks count: Fool's Gold at the golden chance, Coal at the tinted chance scaled by coalMult, Rock otherwise
+-- Rolls a shell the way a thrown stone rolls its kind, so the same hooks count: Tinted at the stone's golden chance, Coal at its tinted chance scaled by coalMult, Rock otherwise
 function POR.RollRockSpiderShell(player, coalMult)
     local kind = POR.ROCKTABLE:RollKind(player, coalMult)
-    if kind == POR.ROCKTABLE.KIND_GOLDEN then return POR.ROCK_SPIDER_GOLD end
+    if kind == POR.ROCKTABLE.KIND_GOLDEN then return POR.ROCK_SPIDER_TINTED end
     if kind == POR.ROCKTABLE.KIND_TINTED then return POR.ROCK_SPIDER_COAL end
     return POR.ROCK_SPIDER_ROCK
 end
 
--- Spawns a friendly blue spider dressed as a Rock, Tinted Rock, Coal or Fool's Gold Spider, whose shell takes its first fatal hit; with no shell given it rolls one
+-- Spawns a friendly blue spider dressed as a Rock, Tinted Rock or Coal Spider, whose shell takes its first fatal hit; with no shell given it rolls one
 function POR.SpawnRockSpider(position, velocity, player, shell, coalMult)
     if not ROCK_SPIDER_SHELLS[shell] then
         shell = POR.RollRockSpiderShell(player, coalMult)
@@ -341,13 +337,11 @@ function POR.SetRockSpiderShell(spider, shell)
     dressShell(spider, shell, animation ~= "" and animation or "Appear")
 end
 
--- The shell's own payout when it cracks: a tinted shell pays out like a tinted stone, a Fool's Gold shell like a golden stone on the enemy it hit, a coal shell leaves a fire that burns enemies
-local function shellPayout(shell, spider, enemy)
+-- The shell's own payout when it cracks: a tinted shell pays out like a tinted stone, a coal shell leaves a fire that burns enemies
+local function shellPayout(shell, spider)
     local player = spider.SpawnerEntity and spider.SpawnerEntity:ToPlayer()
     if shell == POR.ROCK_SPIDER_TINTED then
         POR.ROCKTABLE:ApplyKindHitEffect(POR.ROCKTABLE.KIND_TINTED, nil, spider.Position, player)
-    elseif shell == POR.ROCK_SPIDER_GOLD and enemy then
-        POR.ROCKTABLE:ApplyKindHitEffect(POR.ROCKTABLE.KIND_GOLDEN, enemy, spider.Position, player)
     elseif shell == POR.ROCK_SPIDER_COAL then
         local fire = Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.HOT_BOMB_FIRE, 0, spider.Position, Vector.Zero, player):ToEffect()
         fire:SetTimeout(COAL_FIRE_TIMEOUT)
@@ -355,12 +349,12 @@ local function shellPayout(shell, spider, enemy)
 end
 
 -- Cracks the shell off a spider the way a vanilla Rock Spider breaks (rock poof, dust poof, rock gibs, crumble) and turns it back into a plain blue spider
-local function breakRockShell(spider, enemy)
+local function breakRockShell(spider)
     local data = spider:GetData()
     local shell = data.POR_RockShell
     data.POR_RockShell = nil
     data.POR_RockShellGraceUntil = spider.FrameCount + ROCK_SHELL_GRACE_FRAMES
-    shellPayout(shell, spider, enemy)
+    shellPayout(shell, spider)
 
     Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.ROCK_POOF, 0, spider.Position, Vector.Zero, spider)
     Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.POOF01, 0, spider.Position, Vector.Zero, spider)
@@ -373,7 +367,6 @@ local function breakRockShell(spider, enemy)
     local sprite = spider:GetSprite()
     sprite:Load(BLUE_SPIDER_ANM2, true)
     sprite:Play("Walk", true)
-    sprite.Color = Color.Default
 end
 
 -- The shelled spider deals its usual blue spider hit and loses the shell instead of dying; it ignores enemies briefly after so the same touch cannot kill it
@@ -385,7 +378,7 @@ function POR.RockSpiderCollision(_, spider, collider)
     local player = spider.SpawnerEntity and spider.SpawnerEntity:ToPlayer()
     local damage = (player and player.Damage or 3.5) * BLUE_SPIDER_DAMAGE_MULT
     collider:TakeDamage(damage, 0, EntityRef(spider), 0)
-    breakRockShell(spider, collider)
+    breakRockShell(spider)
     return true
 end
 
