@@ -51,7 +51,7 @@ function POR:TaintedNehemiahInit(player)
     player:AddCollectible(POR.Items.PISTANTHROPHOBIA, 0, false)
     pool:RemoveCollectible(POR.Items.PISTANTHROPHOBIA)
 
-    CustomHealthAPI.Library.AddHealth(player, POR.CementHeart.KEY, POR.CementHeart.MAX_HP) -- replaces the vanilla armor players.xml no longer grants
+    POR.CementHeart.AddOnLeftMostHeart(player) -- over the left-most of his 2 red hearts
 end
 
 POR.NehemiahDamageMult = 1.15
