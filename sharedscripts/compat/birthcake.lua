@@ -13,6 +13,7 @@ local FIRE_SEEK_ENEMY_RADIUS = 120
 local FIRE_REACH = 12
 local FIRE_FIELD_REFRESH_FRAMES = 15
 local FIRE_ENEMY_CHECK_FRAMES = 6
+local FIRE_BURST_STEPS = 3
 local FIRE_NEIGHBOURS = { {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1} }
 
 local ROCK_SPIDER_SHELLS = {
@@ -176,6 +177,20 @@ local function nextFireStep(field, position)
     return room:GetGridPosition(best)
 end
 
+-- Where one burst should go: the furthest of the next few tiles on the route that the spider can reach in a straight line
+local function burstTarget(field, position)
+    local room = POR.game:GetRoom()
+    local target = nextFireStep(field, position)
+    if not target then return nil end
+    local point = target
+    for _ = 2, FIRE_BURST_STEPS do
+        local nextPoint = nextFireStep(field, point)
+        if not nextPoint or nextPoint:Distance(point) < 1 or not room:CheckLine(position, nextPoint, 0) then break end
+        point = nextPoint
+    end
+    return point
+end
+
 -- True if the spider has walked into a lit fire
 local function touchingFire(field, spider)
     for _, fire in ipairs(field.Fires) do
@@ -199,13 +214,17 @@ local function enemyNear(spider, data)
     return data.POR_FireSeekEnemyNear
 end
 
--- Nehemiah's upgraded cake: Rock Blue Spiders walk into lit fires and become Coal Blue Spiders, unless an enemy is close; the next tile on the route becomes the spider's own wander target, so it scuttles there with its usual hop
+-- Nehemiah's upgraded cake: Rock Blue Spiders walk into lit fires and become Coal Blue Spiders, unless an enemy is close; the spider keeps its own rests and bursts, and only where a burst goes changes, aimed at the route to the fire on the frame the burst begins
 function BIRTHCAKE_COMPAT.RockSpiderSeekFire(_, spider)
     if not BirthcakeRebaked then return end
     local data = spider:GetData()
     if data.POR_RockShell ~= POR.ROCK_SPIDER_ROCK then return end
     local player = spider.Player
     if not player or not cakeUpgraded(player, NEHEMIAH_TYPE) then return end
+
+    local hasTarget = spider.TargetPosition:LengthSquared() > 0
+    local burstStart = hasTarget and not data.POR_FireSeekHadTarget
+    data.POR_FireSeekHadTarget = hasTarget
 
     local field = refreshFireField()
     if not field.Dist then return end
@@ -215,9 +234,9 @@ function BIRTHCAKE_COMPAT.RockSpiderSeekFire(_, spider)
         SFXManager():Play(SoundEffect.SOUND_FIREDEATH_HISS, 0.6)
         return
     end
-    if enemyNear(spider, data) then return end
+    if not burstStart or enemyNear(spider, data) then return end
 
-    local target = nextFireStep(field, spider.Position)
+    local target = burstTarget(field, spider.Position)
     if not target then return end
     spider.TargetPosition = target
 end
