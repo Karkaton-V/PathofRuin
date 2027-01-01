@@ -261,6 +261,43 @@ end
 
 --#endregion
 
+--#region Breaking
+
+local BREAK_DUST_COUNT = 3
+local BREAK_PARTICLE_COUNT = 8
+local BREAK_PARTICLE_SPEED = 5
+local BREAK_COLOR = Color(0.75, 0.72, 0.68, 1, 0, 0, 0)
+local PETRIFY_RADIUS = 100
+local PETRIFY_FRAMES = 90
+
+-- Bursts stone dust and chips at the player when a Cement Heart breaks, the way a Gold Heart scatters gold
+function CEMENT_HEART.BreakDust(player)
+    SFXManager():Play(SoundEffect.SOUND_ROCK_CRUMBLE, 1, 0, false, 0.9)
+    Game():SpawnParticles(player.Position, EffectVariant.ROCK_PARTICLE, BREAK_PARTICLE_COUNT, BREAK_PARTICLE_SPEED, BREAK_COLOR)
+    for _ = 1, BREAK_DUST_COUNT do
+        local vel = Vector.FromAngle(math.random() * 360) * (math.random() * 2)
+        local dust = Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.DUST_CLOUD, 0, player.Position, vel, player):ToEffect()
+        dust.SpriteScale = Vector(0.6, 0.6)
+        dust.Color = BREAK_COLOR
+        dust:SetTimeout(25)
+    end
+end
+
+-- As Tainted Nehemiah, a breaking Cement Heart petrifies enemies near him for 3 seconds, with bosses under the game's own status limits
+function CEMENT_HEART.BreakPetrify(player)
+    if player:GetPlayerType() ~= POR.PlayerTypes.CONDEMNED then return end
+    for _, ent in ipairs(Isaac.FindInRadius(player.Position, PETRIFY_RADIUS, EntityPartition.ENEMY)) do
+        if ent:IsActiveEnemy(false) and ent:IsVulnerableEnemy() then
+            ent:AddFreeze(EntityRef(player), PETRIFY_FRAMES)
+        end
+    end
+end
+
+table.insert(CEMENT_HEART.BreakHandlers, CEMENT_HEART.BreakDust)
+table.insert(CEMENT_HEART.BreakHandlers, CEMENT_HEART.BreakPetrify)
+
+--#endregion
+
 --#region Tainted Nehemiah's tinted rocks
 
 local TINTED_DROP_RADIUS = 40

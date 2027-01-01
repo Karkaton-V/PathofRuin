@@ -36,6 +36,10 @@ if EID then
 
     EID:setModIndicatorIcon("RuinIcon")
 
+    local cementHeartText = "{{CementHeart}} Armor over Isaac's left-most red heart#The first hit cracks it and the second breaks it; explosions break it at once#Breaking scatters stone dust#{{Player" .. POR.PlayerTypes.CONDEMNED .. "}} As The Condemned, breaking it petrifies nearby enemies for 3 seconds"
+    EID:addEntity(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, 100, "Cement Heart", cementHeartText)
+    EID:addEntity(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, 101, "Double Cement Heart", "Gives 2 Cement Hearts#" .. cementHeartText)
+
     -- Both Nehemiahs' co-op menu heads, shrunk to the size of EID's own player icons, used by EID wherever it shows a player icon, like the Birthright header
     local playerIcons = Sprite()
     playerIcons:Load("gfx/eid_player_icons_por.anm2", true)
