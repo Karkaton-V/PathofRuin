@@ -180,8 +180,7 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, POR.CementHeart.ClearTintedRockBr
 table.insert(POR.ROCKTABLE.TintedPickupOverrides, POR.CementHeart.TintedStonePickup)
 
 -- Cement Heart, Custom Health API hooks
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_DAMAGED, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnHealthDamaged)
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_RENDER, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnRenderHeart)
+CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.POST_OVERLAY_BROKEN, CustomHealthAPI.Enums.CallbackPriorities.LATE, POR.CementHeart.OnOverlayBroken, POR.CementHeart.KEY)
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.POST_SUMPTORIUM_CLOT_INIT, CustomHealthAPI.Enums.CallbackPriorities.LATE, POR.CementHeart.OnClotInit, POR.CementHeart.KEY)
 POR:AddCallback(CustomHealthAPI.Enums.Callbacks.ON_SAVE, POR.CementHeart.OnHealthSave)
 POR:AddCallback(CustomHealthAPI.Enums.Callbacks.ON_LOAD, POR.CementHeart.OnHealthLoad)

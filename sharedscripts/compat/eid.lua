@@ -36,7 +36,7 @@ if EID then
 
     EID:setModIndicatorIcon("RuinIcon")
 
-    local cementHeartText = "{{CementHeart}} Armor over Isaac's left-most red heart#The first hit cracks it and the second breaks it; explosions break it at once#Breaking scatters stone dust#{{Player" .. POR.PlayerTypes.CONDEMNED .. "}} As The Condemned, breaking it petrifies nearby enemies for 3 seconds, and tinted rocks drop Cement Hearts instead of soul hearts"
+    local cementHeartText = "{{CementHeart}} Armor over one of Isaac's hearts, like a Gold Heart#The first hit on that heart cracks it and the second breaks it, and neither does damage; an explosion breaks it at once#Breaking scatters stone dust#{{Player" .. POR.PlayerTypes.CONDEMNED .. "}} As The Condemned, breaking it petrifies nearby enemies for 3 seconds, and tinted rocks drop Cement Hearts instead of soul hearts"
     EID:addEntity(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, 100, "Cement Heart", cementHeartText)
     EID:addEntity(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, 101, "Double Cement Heart", "Gives 2 Cement Hearts#" .. cementHeartText)
 

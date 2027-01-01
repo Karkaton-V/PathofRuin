@@ -1,4 +1,4 @@
--- Cement Heart pickup: armor on the left-most red heart; the first hit cracks it, the second breaks it, and explosions break it at once
+-- Cement Heart pickup: an overlay like a Gold Heart; the first hit on the heart beneath cracks it, the second breaks it, explosions break it at once, and every one of those hits is absorbed
 
 local CEMENT_HEART = {}
 POR.CementHeart = CEMENT_HEART
@@ -14,31 +14,26 @@ CEMENT_HEART.CLOT_LAYERS = 2 -- body and head in cement_heart_clot.anm2; the hea
 
 --#region Registration
 
--- cement_heart_ui.anm2 frames already match the RED-kind convention in the API (16x16, pivot 8,8).
-CEMENT_HEART.MAX_HP = 3
+-- An overlay like a Gold Heart, on its own layer so it never takes a Gold Heart's place; the 2 HP are full and cracked
+CEMENT_HEART.MAX_HP = 2
+CEMENT_HEART.CRACKED_HP = 1
 
-CustomHealthAPI.Library.RegisterRedHealth(CEMENT_HEART.KEY, {
+CustomHealthAPI.Library.RegisterHealthOverlay(CEMENT_HEART.KEY, {
     MaxHP = CEMENT_HEART.MAX_HP,
-    AnimationFilenames = {
-        EMPTY_HEART = "gfx/cement_heart_ui.anm2",
-        BONE_HEART  = "gfx/cement_heart_ui.anm2",
-    },
-    AnimationNames = {
-        -- Indexed by remaining HP; HP 1 only remains in older saves, and the render hook hides it
-        EMPTY_HEART = { "CrackingHeartOverlay", "CrackingHeartOverlay", "CementHeartOverlay" }, -- {1, 2, 3=Full}
-        BONE_HEART  = { "CrackingHeartOverlay", "CrackingHeartOverlay", "CementHeartOverlay" },
-    },
-    SortOrder = -10, -- < RED_HEART (0), so the Cement Heart overlay lands on the left-most heart
-    AddPriority = 10, -- > RED_HEART (0), < ROTTEN_HEART (100)
-    SumptoriumSubType = CEMENT_HEART.CLOT_SUBTYPE,
+    AnimationFilename = "gfx/cement_heart_ui.anm2",
+    AnimationName = { "CrackingHeartOverlay", "CementHeartOverlay" },
+    OverlayLayerOrder = 1,
+    AllowSharedOverlayLayer = false,
+    OverlayFlags = CustomHealthAPI.Enums.OverlayFlagSets.GOLDEN,
+    SortOrder = 0,
+    AddPriority = 0,
     HealFlashRO = 150 / 255,
     HealFlashGO = 150 / 255,
     HealFlashBO = 150 / 255,
-    ProtectsDealChance = false,
-    PrioritizeHealing = false,
+    IgnoreBleeding = true,
+    SumptoriumSubType = CEMENT_HEART.CLOT_SUBTYPE,
 })
 
-CEMENT_HEART.CRACKED_HP = CEMENT_HEART.MAX_HP - 1
 CEMENT_HEART.BreakHandlers = {}
 
 -- Runs every handler in CEMENT_HEART.BreakHandlers when a Cement Heart is broken
@@ -48,43 +43,10 @@ local function onCementBreak(player)
     end
 end
 
--- A Cement Heart shows full, then cracked, then nothing: any hit cracks a full one and breaks a cracked one, whatever its size, and the breaking hit is absorbed; explosions break it outright and carry on into real hearts
-function CEMENT_HEART.OnHealthDamaged(player, flags, redKey, redHP, _, _, amountToRemove)
-    if redKey ~= CEMENT_HEART.KEY then return end
-
-    if flags & DamageFlag.DAMAGE_EXPLOSION == DamageFlag.DAMAGE_EXPLOSION then
-        onCementBreak(player)
-        return math.max(amountToRemove, redHP)
-    end
-    if redHP > CEMENT_HEART.CRACKED_HP then
-        return redHP - CEMENT_HEART.CRACKED_HP
-    end
+-- Runs the break handlers once for each hit that breaks Cement Hearts; overlays lost for want of a heart to sit on were not hit, so they break quietly
+function CEMENT_HEART.OnOverlayBroken(_, player, key, _, wasDamage)
+    if key ~= CEMENT_HEART.KEY or not wasDamage then return end
     onCementBreak(player)
-    return redHP
-end
-
--- Draws a full RED_HEART underneath, as the overlay replaces container art, and hides the overlay of a Cement Heart left at 1 HP by an older save, which the next hit breaks; the legacy render id drops args RenderHealth needs
-function CEMENT_HEART.OnRenderHeart(player, playerSlot, healthIndex, info)
-    local redHealth = info.RedHealth
-    if not redHealth or redHealth.Key ~= CEMENT_HEART.KEY then return end
-
-    local health = info.OtherHealth
-    if not health then return end
-
-    local redHeartDef = CustomHealthAPI.PersistentData.HealthDefinitions.RED_HEART
-    local baseFilename = redHeartDef.AnimationFilenames[health.Key]
-    local baseNames = redHeartDef.AnimationNames[health.Key]
-
-    if not baseFilename or not baseNames then return end
-
-    local baseSprite = CustomHealthAPI.Helper.GetHealthSprite(baseFilename)
-    baseSprite:Play(baseNames[#baseNames], true) -- last entry = Full
-    baseSprite.Color = Color(1, 1, 1, 1, 0, 0, 0)
-    CustomHealthAPI.Helper.RenderHealth(baseSprite, player, playerSlot, healthIndex, info.RenderOffset, info.TotalHealthRendered, info.ExtraOffset)
-
-    if redHealth.HP < CEMENT_HEART.CRACKED_HP then
-        return { Color = Color(1, 1, 1, 0, 0, 0, 0) }
-    end
 end
 
 -- Dresses a clot extracted from a Cement Heart, as the API spawns every clot on the vanilla Blood Baby sprite and never loads art of its own
@@ -102,64 +64,185 @@ end
 
 --#endregion
 
---#region Red heart healing
+--#region Damage
 
--- Reports every Cement Heart currently held, paired with the real HP so a caller can restore it
-local function collectCementHealth(player)
+-- The Cement Heart on one heart of a damage stream, while it still holds HP
+local function cementOn(entry)
+    for _, overlay in ipairs(entry and entry.Overlays or {}) do
+        if overlay.Key == CEMENT_HEART.KEY and overlay.HP > 0 then return overlay end
+    end
+end
+
+-- True when the next hit of these flags would land on a Cement Heart and be absorbed, so effects that save a fatal hit can stand aside
+function CEMENT_HEART.WouldAbsorb(player, flags)
+    if flags & DamageFlag.DAMAGE_FAKE ~= 0 or flags & DamageFlag.DAMAGE_RED_HEARTS ~= 0 or player:HasTrinket(TrinketType.TRINKET_CROW_HEART) then return false end
+    if CustomHealthAPI.Helper.PlayerIsIgnored(player) then return false end
+    local red, soul, bone = CustomHealthAPI.Helper.GetDamageStreams(player)
+    local stream = (red and #red > 0 and red) or (soul and #soul > 0 and soul) or bone or {}
+    return cementOn(stream[1]) ~= nil
+end
+
+local streamContext
+
+-- Removes one overlay from the player's overlay layers
+local function removeOverlay(player, target)
     local data = CustomHealthAPI.Helper.GetSavedata(player)
-    local found = {}
-
-    for _, mask in ipairs(data and data.RedHealthMasks or {}) do
-        for _, health in ipairs(mask) do
-            if health.Key == CEMENT_HEART.KEY then
-                found[#found + 1] = { Health = health, HP = health.HP }
+    for _, layer in ipairs(data and data.OverlayHealthMaskLayers or {}) do
+        for maskIndex, indexInMask, overlay in CustomHealthAPI.Helper.GetHealthMasksIterator(layer, true) do
+            if overlay == target then
+                table.remove(layer[maskIndex], indexInMask)
+                data.Cached = {}
+                return true
             end
         end
     end
-
-    return found
 end
 
--- Runs a Custom Health API heal with every Cement Heart reported as already full, so the heal passes over them and lands on real containers instead
-local function healPastCementHearts(player, heal)
-    local masked = collectCementHealth(player)
-    for _, entry in ipairs(masked) do
-        entry.Health.HP = CustomHealthAPI.Library.GetInfoOfHealth(entry.Health, "MaxHP")
+-- Pairs each Cement Heart in a red-only stream with the red health it covers
+local function coveredRed(player, stream)
+    local data = CustomHealthAPI.Helper.GetSavedata(player)
+    local covered = {}
+    for _, entry in ipairs(stream or {}) do
+        local cement = cementOn(entry)
+        local red = cement and entry.Red and data.RedHealthMasks[entry.Red[1]][entry.Red[2]]
+        if red then covered[#covered + 1] = { Cement = cement, Red = red } end
     end
-
-    local result = heal()
-
-    for _, entry in ipairs(masked) do
-        entry.Health.HP = entry.HP
-    end
-
-    return result
+    return covered
 end
 
--- Wraps the healing in the API rather than editing it, keeping the vendored copy re-syncable; a Cement Heart keyed heal still repairs one
-local function hookRedHealing()
-    local originalTryHealingRedHP = CustomHealthAPI.Helper.TryHealingRedHP
-    local originalHealRedAnywhere = CustomHealthAPI.Helper.HealRedAnywhere
+-- Each hit on a heart under a Cement Heart is cut to exactly the cement's share after every other mod has had its say: 1 HP for a normal hit, all of it for an explosion, so the heart beneath takes nothing; red-only hits skip it, like a Gold Heart
+local function hookDamage()
+    local originalDamageHealthStream = CustomHealthAPI.Helper.DamageHealthStream
+    local originalRunPreHealthDamaged = CustomHealthAPI.Helper.RunPreHealthDamagedCallback
 
-    CustomHealthAPI.Helper.TryHealingRedHP = function(player, key, hpAddedByKey, overflowedHP, ignoreRoomForRedKeys)
-        if key == CEMENT_HEART.KEY then
-            return originalTryHealingRedHP(player, key, hpAddedByKey, overflowedHP, ignoreRoomForRedKeys)
+    CustomHealthAPI.Helper.DamageHealthStream = function(player, amount, flags, source, countdown, prioritizeEternal, healthStream, isForcedRedDamage)
+        local previous = streamContext
+        streamContext = { Stream = healthStream or {}, Position = 0, Forced = isForcedRedDamage, Flags = flags }
+        local covered = isForcedRedDamage and coveredRed(player, healthStream) or {}
+        local results = table.pack(originalDamageHealthStream(player, amount, flags, source, countdown, prioritizeEternal, healthStream, isForcedRedDamage))
+        streamContext = previous
+
+        local heartsBroken = results[3]
+        for _, pair in ipairs(covered) do
+            if pair.Red.HP <= 0 and removeOverlay(player, pair.Cement) and heartsBroken then
+                heartsBroken[CEMENT_HEART.KEY] = (heartsBroken[CEMENT_HEART.KEY] or 0) + 1
+            end
         end
-        return healPastCementHearts(player, function()
-            return originalTryHealingRedHP(player, key, hpAddedByKey, overflowedHP, ignoreRoomForRedKeys)
-        end)
+        return table.unpack(results, 1, results.n)
     end
 
-    CustomHealthAPI.Helper.HealRedAnywhere = function(player, hp)
-        return healPastCementHearts(player, function()
-            return originalHealRedAnywhere(player, hp)
-        end)
+    CustomHealthAPI.Helper.RunPreHealthDamagedCallback = function(iter, player, flags, redKey, redHP, otherKey, otherHP, amountToRemove)
+        local result = originalRunPreHealthDamaged(iter, player, flags, redKey, redHP, otherKey, otherHP, amountToRemove)
+        local context = streamContext
+        if iter ~= nil or not context then return result end
+        context.Position = context.Position + 1
+        if result == true or context.Forced or type(result) ~= "number" or result <= 0 then return result end
+
+        local cement = cementOn(context.Stream[context.Position])
+        if not cement then return result end
+        if flags & DamageFlag.DAMAGE_EXPLOSION ~= 0 then return cement.HP end
+        return 1
     end
 end
 
-if type(CustomHealthAPI.Helper.TryHealingRedHP) == "function" and type(CustomHealthAPI.Helper.HealRedAnywhere) == "function" then
-    hookRedHealing()
+hookDamage()
+
+--#endregion
+
+--#region Placement and saves
+
+-- The left-most heart container, the one Tainted Nehemiah's starting Cement Heart is fixed to
+local function leftMostContainer(data)
+    for _, _, health in CustomHealthAPI.Helper.GetHealthMasksIterator(data.OtherHealthMasks or {}, false) do
+        local def = CustomHealthAPI.PersistentData.HealthDefinitions[health.Key]
+        if def and def.Type == CustomHealthAPI.Enums.HealthTypes.CONTAINER and def.KindContained ~= CustomHealthAPI.Enums.HealthKinds.NONE then
+            return health
+        end
+    end
 end
+
+-- Gives a player one Cement Heart fixed over the left-most heart; once that heart is empty it moves like any other
+function CEMENT_HEART.AddOnLeftMostHeart(player)
+    CustomHealthAPI.Library.AddHealth(player, CEMENT_HEART.KEY, CEMENT_HEART.MAX_HP)
+    local data = CustomHealthAPI.Helper.GetSavedata(player)
+    local layer = data and data.OverlayHealthMaskLayers[CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY].OverlayLayerIndex]
+    local mask = layer and layer[CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY].MaskIndex]
+    local overlay = mask and mask[#mask]
+    local container = leftMostContainer(data)
+    if not overlay or not container then return end
+    overlay.POR_StickLeft = true
+    overlay.Sticky = container
+    overlay.StickFailed = nil
+    data.Cached = {}
+end
+
+-- The Cement Heart HP an older save's red Cement Heart becomes: 3 full, 2 cracked, and the hidden 1 none
+local function legacyOverlayHP(hp)
+    if hp >= 3 then return CEMENT_HEART.MAX_HP end
+    if hp == 2 then return CEMENT_HEART.CRACKED_HP end
+end
+
+-- Turns the red Cement Hearts of saves made before the overlay into full red hearts, each under a Cement Heart of the same state, and re-sorts red health into the current mask layout
+local function convertLegacyRed(savedata, overlayMask)
+    local entries, found = {}, false
+    for _, mask in ipairs(savedata.RedHealthMasks or {}) do
+        for _, health in ipairs(mask) do
+            if health.Key == CEMENT_HEART.KEY then
+                found = true
+                entries[#entries + 1] = { Key = "RED_HEART", HP = 2 }
+                local hp = legacyOverlayHP(health.HP or 0)
+                if hp then overlayMask[#overlayMask + 1] = { Key = CEMENT_HEART.KEY, HP = hp } end
+            else
+                entries[#entries + 1] = health
+            end
+        end
+    end
+    if not found then return end
+
+    local masks = {}
+    for i = 1, #CustomHealthAPI.Helper.GetRedHealthOrder() do masks[i] = {} end
+    for _, health in ipairs(entries) do
+        local def = CustomHealthAPI.PersistentData.HealthDefinitions[health.Key]
+        if def and masks[def.MaskIndex] then table.insert(masks[def.MaskIndex], health) end
+    end
+    savedata.RedHealthMasks = masks
+end
+
+-- Brings saved health up to date as it is restored: older red Cement Hearts convert, the Cement Heart layer is added where missing, and a starting Cement Heart is fixed to the left-most heart again, as saves cannot keep that link
+function CEMENT_HEART.NormalizeSavedata(savedata)
+    if type(savedata) ~= "table" or not savedata.OtherHealthMasks then return end
+    savedata.OverlayHealthMaskLayers = savedata.OverlayHealthMaskLayers or {}
+    for i, order in ipairs(CustomHealthAPI.Helper.GetOverlayHealthLayerOrders()) do
+        savedata.OverlayHealthMaskLayers[i] = savedata.OverlayHealthMaskLayers[i] or {}
+        for j = 1, #order do
+            savedata.OverlayHealthMaskLayers[i][j] = savedata.OverlayHealthMaskLayers[i][j] or {}
+        end
+    end
+
+    local def = CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY]
+    local overlayMask = savedata.OverlayHealthMaskLayers[def.OverlayLayerIndex][def.MaskIndex]
+    convertLegacyRed(savedata, overlayMask)
+
+    local container = leftMostContainer(savedata)
+    for _, overlay in ipairs(overlayMask) do
+        if overlay.POR_StickLeft and overlay.Sticky then
+            overlay.Sticky = container
+            overlay.StickFailed = container == nil or nil
+        end
+    end
+    savedata.Cached = {}
+end
+
+-- Wraps the one place saved health is handed back, covering both this mod's saves and Fiend Folio's
+local function hookSavedata()
+    local originalSetSavedata = CustomHealthAPI.Helper.SetSavedata
+    CustomHealthAPI.Helper.SetSavedata = function(player, savedata)
+        CEMENT_HEART.NormalizeSavedata(savedata)
+        return originalSetSavedata(player, savedata)
+    end
+end
+
+hookSavedata()
 
 --#endregion
 
@@ -211,6 +294,7 @@ end
 
 --#region Pickup collection
 
+-- Collects a Cement Heart only where a Gold Heart could go, so one with no heart to sit on stays on the floor
 function CEMENT_HEART.OnPickupCollide(_, pickup, collider, low)
     if pickup.SubType ~= CEMENT_HEART.SUBTYPE_SINGLE and pickup.SubType ~= CEMENT_HEART.SUBTYPE_DOUBLE then
         return
@@ -220,6 +304,7 @@ function CEMENT_HEART.OnPickupCollide(_, pickup, collider, low)
     if not player then return end
     if pickup:GetData().POR_CementHeartCollected then return end
     if not pickup:GetSprite():IsPlaying("Idle") then return end -- only react on a fresh touch
+    if not CustomHealthAPI.Library.CanPickKey(player, CEMENT_HEART.KEY) then return false end
 
     pickup:GetData().POR_CementHeartCollected = true
     pickup.EntityCollisionClass = EntityCollisionClass.ENTCOLL_NONE
