@@ -169,7 +169,7 @@ if EID then
         [POR.Items.CURSED_RING] = "1 dark purple locust that {{Sealed}} seals enemies",
         [POR.Items.PISTANTHROPHOBIA] = "1 dark purple locust that {{Sealed}} seals enemies",
         [POR.Items.SPIKE] = "1 big fast brown locust",
-        [POR.Items.ORPIMENT] = "1 small light green locust that poisons enemies like Orpiment",
+        [POR.Items.ORPIMENT] = "1 small light green locust that {{Poison}} poisons enemies, dealing 3x tear damage as poison#{{Indent}} Poisoned enemies burst into {{Poison}} poison creep when they die, dealing the same damage to nearby enemies with a 20% chance to poison them too, scaling with luck#{{Indent}} 33% chance to leave a gas cloud that explodes if touched by fire",
         [POR.Items.AMMONIAC] = "3 small locusts: an orange one that burns, a grey one that confuses and a light blue one that freezes",
     }
     for item, text in pairs(ABYSS_LINES) do

@@ -76,7 +76,7 @@ local function goldMult(player)
     return math.min(GOLD_MAX_MULT, 1 + player:GetNumCoins() / GOLD_COIN_STEP)
 end
 
--- Applies each Path of Ruin locust's hit: Happy Hour rolls 33-200% damage per hit, gold locusts scale with coins, Book locusts fade by floor, Cursed Ring and Pistanthrophobia locusts seal, and Orpiment locusts poison like Orpiment
+-- Applies each Path of Ruin locust's hit: Happy Hour rolls 33-200% damage per hit, gold locusts scale with coins, Book locusts fade by floor, Cursed Ring and Pistanthrophobia locusts seal, and Orpiment locusts give Orpiment's own poison from 3x Isaac's tear damage, so its death burst and gas cloud follow even once Abyss has eaten the item
 function ABYSS_LOCUSTS.OnTakeDamage(_, entity, amount, flags, source)
     if flags & DamageFlag.DAMAGE_CLONES ~= 0 then return end
     local locust = source and source.Entity
@@ -91,7 +91,7 @@ function ABYSS_LOCUSTS.OnTakeDamage(_, entity, amount, flags, source)
         if SEAL_ITEMS[subType] then
             POR.Sealed.Apply(npc, player, math.max(1, SEAL_BASE_SECONDS + player.Luck))
         elseif subType == POR.Items.ORPIMENT then
-            POR.OrpimentPoison(npc, player, amount * ORPIMENT_POISON_MULT)
+            POR.OrpimentPoison(npc, player, player.Damage * ORPIMENT_POISON_MULT)
         end
     end
 
