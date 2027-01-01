@@ -104,8 +104,57 @@ local function pickUnlockedCandidate(candidates, rng)
     return pool[rng:RandomInt(#pool) + 1]
 end
 
--- Rolls a chance to swap a freshly rolled vanilla card for a random unlocked custom card of the same category
+-- The game never rolls modded tarot_reverse cards: a reversed tarot only appears by flipping a rolled tarot to its own reverse, about 1 roll in 8 (measured 148 of 1183)
+local REVERSE_FLIP_CHANCE = 0.125
+local VANILLA_REVERSE_COUNT = REVERSE_TAROT_MAX - REVERSE_TAROT_MIN + 1
+local DEFAULT_RADIANT_WEIGHT = 0.667
+local RADIANT_IDS = {}
+for key, id in pairs(POR.RadiantCards) do
+    if type(key) == "string" and key:sub(-3) == "_ID" and type(id) == "number" and id > 0 then
+        table.insert(RADIANT_IDS, id)
+    end
+end
+table.sort(RADIANT_IDS)
+
+local radiantWeights
+
+-- Each Radiant Card's weight= from pocketitems.xml, read once; weight 1 would make it as common as one vanilla reversed tarot
+local function getRadiantWeights()
+    if radiantWeights then return radiantWeights end
+    radiantWeights = {}
+    for _, id in ipairs(RADIANT_IDS) do
+        local entry = XMLData and XMLData.GetEntryById and XMLData.GetEntryById(XMLNode.CARD, id)
+        radiantWeights[id] = tonumber(entry and entry.weight) or DEFAULT_RADIANT_WEIGHT
+    end
+    return radiantWeights
+end
+
+-- On a tarot roll each unlocked Radiant Card comes up weight times as often as one vanilla reversed tarot does; locked ones drop out without raising the rest
+local function rollRadiant(rng)
+    local weights, pool = getRadiantWeights(), {}
+    local config = Isaac.GetItemConfig()
+    for _, id in ipairs(RADIANT_IDS) do
+        local card = config:GetCard(id)
+        if card and card:IsAvailable() then
+            table.insert(pool, { id = id, weight = weights[id] })
+        end
+    end
+    if #pool == 0 then return nil end
+    local roll = rng:RandomFloat() * VANILLA_REVERSE_COUNT / REVERSE_FLIP_CHANCE
+    for _, entry in ipairs(pool) do
+        if roll < entry.weight then return entry.id end
+        roll = roll - entry.weight
+    end
+    return nil
+end
+
+-- Rolls a chance to swap a freshly rolled vanilla card for a Radiant Card or a random unlocked custom card of the same category
 function CARD_POOL.OnGetCard(_, rng, card)
+    if (card >= TAROT_MIN and card <= TAROT_MAX) or (card >= REVERSE_TAROT_MIN and card <= REVERSE_TAROT_MAX) then
+        local radiant = rollRadiant(rng)
+        if radiant then return radiant end
+    end
+
     local chance, candidates
     if card >= TAROT_MIN and card <= TAROT_MAX then
         chance, candidates = TAROT_CHANCE, ALL_CARD_IDS
