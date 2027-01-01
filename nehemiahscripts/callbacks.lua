@@ -159,6 +159,9 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.ButterflyWingsNewRoom)
 
 -- Card Pool (unlock-gated Tarot/Reverse Tarot/Suit/Special/Rune swaps, on fresh card rolls only)
 POR:AddCallback(ModCallbacks.MC_GET_CARD, POR.CardPool.OnGetCard)
+POR:AddCallback(ModCallbacks.MC_PRE_ADD_COLLECTIBLE,  POR.CardPool.OnBoosterPackAdd)
+POR:AddCallback(ModCallbacks.MC_POST_ADD_COLLECTIBLE, POR.CardPool.OnBoosterPackAdded, CollectibleType.COLLECTIBLE_BOOSTER_PACK)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,    POR.CardPool.OnBoosterPackCardInit, PickupVariant.PICKUP_TAROTCARD)
 
 -- Cement Heart
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,      POR.CementHeart.FixPickupSprite, PickupVariant.PICKUP_HEART)

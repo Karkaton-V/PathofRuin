@@ -175,4 +175,31 @@ function CARD_POOL.OnGetCard(_, rng, card)
     return pickUnlockedCandidate(candidates, rng)
 end
 
+local BOOSTER_PACK_SHIFT = 35
+local BOOSTER_PACK_WARMUP = 3
+local boosterPackFrame
+
+-- Booster Pack spawns its cards inside the pickup itself without the card roll callback, so the frame it opens is marked for the card inits that follow
+function CARD_POOL.OnBoosterPackAdd(_, collectible)
+    if collectible ~= CollectibleType.COLLECTIBLE_BOOSTER_PACK then return end
+    boosterPackFrame = Game():GetFrameCount()
+end
+
+-- Closes the Booster Pack window once the pack is held, so no later card counts as one of its own
+function CARD_POOL.OnBoosterPackAdded()
+    boosterPackFrame = nil
+end
+
+-- Gives each card the Booster Pack spawns the same swap as a normal card roll, seeded from the card itself and only while the pack opens, so nothing re-rolls on re-entry or Continue; cards that are not vanilla, or spawn outside the pack, stay as they are
+function CARD_POOL.OnBoosterPackCardInit(_, pickup)
+    if boosterPackFrame ~= Game():GetFrameCount() then return end
+    local rng = RNG()
+    rng:SetSeed(math.max(pickup.InitSeed, 1), BOOSTER_PACK_SHIFT)
+    for _ = 1, BOOSTER_PACK_WARMUP do rng:Next() end
+    local card = CARD_POOL.OnGetCard(nil, rng, pickup.SubType)
+    if card and card ~= pickup.SubType then
+        pickup:Morph(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_TAROTCARD, card, true, true, true)
+    end
+end
+
 return CARD_POOL
