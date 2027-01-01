@@ -1,4 +1,4 @@
--- Cement Heart pickup: armor on the left-most red heart, 2 hits to break, instantly broken by explosions
+-- Cement Heart pickup: armor on the left-most red heart; the first hit cracks it, the second breaks it, and explosions break it at once
 
 local CEMENT_HEART = {}
 POR.CementHeart = CEMENT_HEART
@@ -24,7 +24,7 @@ CustomHealthAPI.Library.RegisterRedHealth(CEMENT_HEART.KEY, {
         BONE_HEART  = "gfx/cement_heart_ui.anm2",
     },
     AnimationNames = {
-        -- Indexed by remaining HP; the render hook below adds transparency once damaged
+        -- Indexed by remaining HP; HP 1 only remains in older saves, and the render hook hides it
         EMPTY_HEART = { "CrackingHeartOverlay", "CrackingHeartOverlay", "CementHeartOverlay" }, -- {1, 2, 3=Full}
         BONE_HEART  = { "CrackingHeartOverlay", "CrackingHeartOverlay", "CementHeartOverlay" },
     },
@@ -38,17 +38,32 @@ CustomHealthAPI.Library.RegisterRedHealth(CEMENT_HEART.KEY, {
     PrioritizeHealing = false,
 })
 
--- Explosions bypass Cement Heart; other damage is capped at the HP so a breaking hit is absorbed, not carried into real hearts
-function CEMENT_HEART.OnHealthDamaged(_, flags, redKey, redHP, _, _, amountToRemove)
+CEMENT_HEART.CRACKED_HP = CEMENT_HEART.MAX_HP - 1
+CEMENT_HEART.BreakHandlers = {}
+
+-- Runs every handler in CEMENT_HEART.BreakHandlers when a Cement Heart is broken
+local function onCementBreak(player)
+    for _, handler in ipairs(CEMENT_HEART.BreakHandlers) do
+        handler(player)
+    end
+end
+
+-- A Cement Heart shows full, then cracked, then nothing: any hit cracks a full one and breaks a cracked one, whatever its size, and the breaking hit is absorbed; explosions break it outright and carry on into real hearts
+function CEMENT_HEART.OnHealthDamaged(player, flags, redKey, redHP, _, _, amountToRemove)
     if redKey ~= CEMENT_HEART.KEY then return end
 
     if flags & DamageFlag.DAMAGE_EXPLOSION == DamageFlag.DAMAGE_EXPLOSION then
+        onCementBreak(player)
         return math.max(amountToRemove, redHP)
     end
-    return math.min(amountToRemove, redHP)
+    if redHP > CEMENT_HEART.CRACKED_HP then
+        return redHP - CEMENT_HEART.CRACKED_HP
+    end
+    onCementBreak(player)
+    return redHP
 end
 
--- Draws a full RED_HEART underneath, as the overlay replaces container art; the legacy render id drops args RenderHealth needs
+-- Draws a full RED_HEART underneath, as the overlay replaces container art, and hides the overlay of a Cement Heart left at 1 HP by an older save, which the next hit breaks; the legacy render id drops args RenderHealth needs
 function CEMENT_HEART.OnRenderHeart(player, playerSlot, healthIndex, info)
     local redHealth = info.RedHealth
     if not redHealth or redHealth.Key ~= CEMENT_HEART.KEY then return end
@@ -67,8 +82,8 @@ function CEMENT_HEART.OnRenderHeart(player, playerSlot, healthIndex, info)
     baseSprite.Color = Color(1, 1, 1, 1, 0, 0, 0)
     CustomHealthAPI.Helper.RenderHealth(baseSprite, player, playerSlot, healthIndex, info.RenderOffset, info.TotalHealthRendered, info.ExtraOffset)
 
-    if redHealth.HP < CEMENT_HEART.MAX_HP - 1 then
-        return { Color = Color(1, 1, 1, 0.35, 0, 0, 0) }
+    if redHealth.HP < CEMENT_HEART.CRACKED_HP then
+        return { Color = Color(1, 1, 1, 0, 0, 0, 0) }
     end
 end
 
