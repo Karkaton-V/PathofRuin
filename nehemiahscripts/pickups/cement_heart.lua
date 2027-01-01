@@ -261,6 +261,52 @@ end
 
 --#endregion
 
+--#region Tainted Nehemiah's tinted rocks
+
+local TINTED_DROP_RADIUS = 40
+local tintedRockBreaks = {}
+
+-- True for a soul or half soul heart subtype
+local function isSoulHeart(subType)
+    return subType == HeartSubType.HEART_SOUL or subType == HeartSubType.HEART_HALF_SOUL
+end
+
+-- Remembers where a tinted or super special rock broke this frame while Tainted Nehemiah is in the run, so its soul hearts can become Cement Hearts
+function CEMENT_HEART.OnTintedRockDestroyed(_, rock, gridType)
+    if gridType ~= GridEntityType.GRID_ROCKT and gridType ~= GridEntityType.GRID_ROCK_SS then return end
+    if not PlayerManager.AnyoneIsPlayerType(POR.PlayerTypes.CONDEMNED) then return end
+    table.insert(tintedRockBreaks, { Position = rock.Position, Frame = Game():GetFrameCount() })
+end
+
+-- A soul heart dropping from a tinted rock that just broke turns into a Cement Heart once, as it spawns; saved pickups never match again
+function CEMENT_HEART.OnTintedRockHeartInit(_, pickup)
+    if #tintedRockBreaks == 0 or not isSoulHeart(pickup.SubType) then return end
+    local frame = Game():GetFrameCount()
+    for i = #tintedRockBreaks, 1, -1 do
+        local record = tintedRockBreaks[i]
+        if frame - record.Frame > 1 then
+            table.remove(tintedRockBreaks, i)
+        elseif pickup.Position:Distance(record.Position) < TINTED_DROP_RADIUS then
+            pickup:Morph(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, CEMENT_HEART.SUBTYPE_SINGLE, true, true, true)
+            return
+        end
+    end
+end
+
+-- Forgets tinted rock breaks from the previous room
+function CEMENT_HEART.ClearTintedRockBreaks()
+    tintedRockBreaks = {}
+end
+
+-- Tainted Nehemiah's own tinted stones drop a Cement Heart where they would drop a soul heart
+function CEMENT_HEART.TintedStonePickup(choice, player)
+    if not player or player:GetPlayerType() ~= POR.PlayerTypes.CONDEMNED then return end
+    if choice[1] ~= PickupVariant.PICKUP_HEART or not isSoulHeart(choice[2]) then return end
+    return { PickupVariant.PICKUP_HEART, CEMENT_HEART.SUBTYPE_SINGLE }
+end
+
+--#endregion
+
 --#region Saving
 
 -- Custom Health API leaves saving to the mod that bundles it, so without Fiend Folio nothing kept Cement Hearts across Exit and Continue; the backup goes in this run's save

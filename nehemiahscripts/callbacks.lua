@@ -168,6 +168,10 @@ POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,      POR.CementHeart.FixPickup
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_UPDATE,    POR.CementHeart.OnPickupUpdate,  PickupVariant.PICKUP_HEART)
 POR:AddCallback(ModCallbacks.MC_PRE_PICKUP_COLLISION,  POR.CementHeart.OnPickupCollide, PickupVariant.PICKUP_HEART)
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT, POR.CementHeart.OnHeartInit, PickupVariant.PICKUP_HEART)
+POR:AddCallback(ModCallbacks.MC_POST_GRID_ROCK_DESTROY, POR.CementHeart.OnTintedRockDestroyed)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT, POR.CementHeart.OnTintedRockHeartInit, PickupVariant.PICKUP_HEART)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, POR.CementHeart.ClearTintedRockBreaks)
+table.insert(POR.ROCKTABLE.TintedPickupOverrides, POR.CementHeart.TintedStonePickup)
 
 -- Cement Heart, Custom Health API hooks
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_DAMAGED, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnHealthDamaged)
