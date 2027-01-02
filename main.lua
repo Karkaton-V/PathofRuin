@@ -67,6 +67,7 @@ include("nehemiahscripts.items.old_brick")
 include("nehemiahscripts.items.gold_brick")
 include("nehemiahscripts.items.memoir")
 include("nehemiahscripts.items.masons")
+include("nehemiahscripts.items.abyss_locusts")
 
 -- Loaded after the files they hook into, so the bomb tests, raid reward override and raid boss swap attach to tables that already exist
 include("sharedscripts.compat.fiendfolio")
@@ -83,6 +84,7 @@ include("sharedscripts.compat.otherside")
 include("sharedscripts.compat.revelations")
 include("sharedscripts.compat.sacred_dreams")
 include("sharedscripts.compat.community_remix")
+include("sharedscripts.compat.minimapapi")
 include("nehemiahscripts.compat.nehemiahs_chisel")
 
 -- The nehemiah_ and nehemiaht_ console commands that toggle completion marks

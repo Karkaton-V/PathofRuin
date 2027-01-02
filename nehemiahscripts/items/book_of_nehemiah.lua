@@ -48,11 +48,15 @@ function POR.BookofNehemiahLoadRooms()
     end
 end
 
--- True when the current room is one of the swapped in Super Secret Shop layouts
-local function inSecretShop()
-    local desc = game:GetLevel():GetCurrentRoomDesc()
+-- True when a room descriptor holds one of the swapped in Super Secret Shop layouts
+function POR.IsSecretShopDesc(desc)
     local data = desc and desc.Data
     return data ~= nil and SS_SHOP_VARIANTS[data.Variant] == true
+end
+
+-- True when the current room is one of the swapped in Super Secret Shop layouts
+local function inSecretShop()
+    return POR.IsSecretShopDesc(game:GetLevel():GetCurrentRoomDesc())
 end
 POR.InSecretShop = inSecretShop
 

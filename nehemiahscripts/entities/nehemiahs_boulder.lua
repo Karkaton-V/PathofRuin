@@ -37,8 +37,8 @@ BOULDER.KIND_TINTED = "Tinted"
 
 local GOLDEN_CHANCE = 0.05 -- halved from 0.10
 local TINTED_CHANCE = 0.01
-local NEHEMIAH_GOLDEN_BONUS = 0.025 -- untainted Nehemiah's golden bonus, halved from 0.05 along with the base so his total drops from 15% to 7.5%
-local NEHEMIAH_TINTED_BONUS = 0.05 -- untainted Nehemiah's tinted bonus, unchanged
+local NEHEMIAH_GOLDEN_BONUS = 0.025 -- both Nehemiahs' golden bonus, halved from 0.05 along with the base so the total drops from 15% to 7.5%
+local NEHEMIAH_TINTED_BONUS = 0.05 -- both Nehemiahs' tinted bonus, for a 6% total
 
 BOULDER.KIND_DATA = {
     [BOULDER.KIND_NORMAL] = {
@@ -280,7 +280,7 @@ end
 
 BOULDER.KindChanceHooks = BOULDER.KindChanceHooks or {}
 
--- Rolls a boulder kind: 1% tinted, 5% golden, the rest normal -- untainted Nehemiah gets +5% tinted and +2.5% golden; hooks and the optional multipliers scale both
+-- Rolls a boulder kind: 1% tinted, 5% golden, the rest normal; either Nehemiah gets +5% tinted and +2.5% golden, and hooks and the optional multipliers scale both
 ---@param player EntityPlayer?
 ---@param tintedMult number?
 ---@param goldenMult number?
@@ -288,7 +288,7 @@ BOULDER.KindChanceHooks = BOULDER.KindChanceHooks or {}
 function BOULDER:RollKind(player, tintedMult, goldenMult)
     local tintedChance = TINTED_CHANCE
     local goldenChance = GOLDEN_CHANCE
-    if player and player:GetPlayerType() == NEHEMIAH_TYPE then
+    if isNehemiahWielder(player) then
         tintedChance = tintedChance + NEHEMIAH_TINTED_BONUS
         goldenChance = goldenChance + NEHEMIAH_GOLDEN_BONUS
     end
@@ -646,7 +646,7 @@ local function burstBoulder(boulder, player)
             spiderCount = math.random(0, PROJECTILE_FRAGMENTS)
         end
         local rockCount = POR.HammerSynergies.FragmentCount(player, PROJECTILE_FRAGMENTS - spiderCount)
-        local shell = data.POR_BoulderKind == BOULDER.KIND_TINTED and POR.ROCK_SPIDER_TINTED or POR.ROCK_SPIDER_ROCK
+        local shell = data.POR_BoulderKind == BOULDER.KIND_TINTED and POR.ROCK_SPIDER_TINTED or nil
 
         for _ = 1, spiderCount do
             local velAngle = math.random() * 360

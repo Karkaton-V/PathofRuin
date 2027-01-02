@@ -7,13 +7,13 @@ local NEHEMIAH_TYPE = POR.PlayerTypes.NEHEMIAH
 local TAINTED_NEHEMIAH_TYPE = POR.PlayerTypes.CONDEMNED
 
 local UPGRADED_MULT = 2
-local PLAYER_UPDATES_PER_SECOND = 60
-local MOONLIGHT_EXTRA_FADE_FRAMES = 5 * PLAYER_UPDATES_PER_SECOND
-local FIRE_SEEK_SPEED = 4.5
+local CONCRETE_MITES_MIN, CONCRETE_MITES_MAX = 1, 3
+local CONCRETE_MITES_COAL_MULT = 1.25
 local FIRE_SEEK_ENEMY_RADIUS = 120
 local FIRE_REACH = 12
 local FIRE_FIELD_REFRESH_FRAMES = 15
 local FIRE_ENEMY_CHECK_FRAMES = 6
+local FIRE_BURST_STEPS = 3
 local FIRE_NEIGHBOURS = { {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1} }
 
 local ROCK_SPIDER_SHELLS = {
@@ -44,7 +44,7 @@ function BIRTHCAKE_COMPAT.Register()
     if not api then return end
 
     api:AddBirthcakePickupText(NEHEMIAH_TYPE, "Secret Friends", "Nehemiah's")
-    api:AddTaintedBirthcakePickupText(TAINTED_NEHEMIAH_TYPE, "Solar Power", NEHEMIAH_TYPE, "Tainted Nehemiah's", "The Condemned's")
+    api:AddTaintedBirthcakePickupText(TAINTED_NEHEMIAH_TYPE, "Concrete Mites", NEHEMIAH_TYPE, "Tainted Nehemiah's", "The Condemned's")
     api:AddBirthcakeSprite(NEHEMIAH_TYPE, { SpritePath = "gfx/items/trinkets/nehemiah_birthcake.png" })
     api:AddBirthcakeSprite(TAINTED_NEHEMIAH_TYPE, { SpritePath = "gfx/items/trinkets/nehemiahb_birthcake.png" })
     pcall(api.AddEIDDescription, api, NEHEMIAH_TYPE, { en_us = {
@@ -52,8 +52,8 @@ function BIRTHCAKE_COMPAT.Register()
         upgradedLine("Rock Blue Spiders walk into lit fires to become Coal Blue Spiders"),
     } })
     pcall(api.AddEIDDescription, api, TAINTED_NEHEMIAH_TYPE, { en_us = {
-        "Book of Ezra and Book of Nehemiah give a charge back after each use",
-        upgradedLine("The Moonlight stat increase fades over an extra 5 seconds"),
+        "{{CementHeart}} A Cement Heart breaking spawns 1-3 Rock Blue Spiders",
+        upgradedLine("They are 1.25x as likely to be Coal Blue Spiders"),
     } })
 end
 
@@ -79,24 +79,14 @@ function BIRTHCAKE_COMPAT.RockSpiderInit(_, npc)
     POR.SpawnRockSpider(position, Vector.Zero, player, shell)
 end
 
--- Tainted Nehemiah's cake: a book use hands back one charge (more with a stronger cake) on the next frame
-function BIRTHCAKE_COMPAT.BookChargeBack(_, item, rng, player, flags, slot)
+-- Tainted Nehemiah's cake, Concrete Mites: a breaking Cement Heart spawns 1-3 Rock Blue Spiders, 1.25x as likely to be Coal with the cake upgraded
+function BIRTHCAKE_COMPAT.ConcreteMites(player)
     if not BirthcakeRebaked or not BirthcakeRebaked:PlayerTypeHasBirthcake(player, TAINTED_NEHEMIAH_TYPE) then return end
-    if slot == nil or slot < 0 then return end
-
-    local charges = math.max(1, BirthcakeRebaked:GetTrinketMult(player))
-    POR.scrum_master_schedule.Schedule(1, function()
-        if player and player:Exists() and player:GetActiveItem(slot) == item then
-            local maxCharges = Isaac.GetItemConfig():GetCollectible(item).MaxCharges
-            player:SetActiveCharge(math.min(maxCharges, player:GetActiveCharge(slot) + charges), slot)
-        end
-    end)
-end
-
--- Tainted Nehemiah's upgraded cake: Moonlight's stat increase fades over 5 more seconds
-function BIRTHCAKE_COMPAT.MoonlightExtraFadeFrames(player)
-    if not BirthcakeRebaked or not cakeUpgraded(player, TAINTED_NEHEMIAH_TYPE) then return 0 end
-    return MOONLIGHT_EXTRA_FADE_FRAMES
+    local coalMult = cakeUpgraded(player, TAINTED_NEHEMIAH_TYPE) and CONCRETE_MITES_COAL_MULT or 1
+    for _ = 1, math.random(CONCRETE_MITES_MIN, CONCRETE_MITES_MAX) do
+        local vel = Vector.FromAngle(math.random() * 360) * (math.random() * 4 + 2)
+        POR.SpawnRockSpider(player.Position, vel, player, nil, coalMult)
+    end
 end
 
 local fireField = { RoomKey = nil, NextRefresh = 0, Dist = nil, Fires = nil }
@@ -161,7 +151,7 @@ local function refreshFireField()
     return fireField
 end
 
--- Next point on the way to the nearest lit fire, or nil if none can be reached
+-- Next tile on the way to the nearest lit fire, or the fire itself once beside it; nil if none can be reached
 local function nextFireStep(field, position)
     local room = POR.game:GetRoom()
     local index = room:GetGridIndex(position)
@@ -187,6 +177,20 @@ local function nextFireStep(field, position)
     return room:GetGridPosition(best)
 end
 
+-- Where one burst should go: the furthest of the next few tiles on the route that the spider can reach in a straight line
+local function burstTarget(field, position)
+    local room = POR.game:GetRoom()
+    local target = nextFireStep(field, position)
+    if not target then return nil end
+    local point = target
+    for _ = 2, FIRE_BURST_STEPS do
+        local nextPoint = nextFireStep(field, point)
+        if not nextPoint or nextPoint:Distance(point) < 1 or not room:CheckLine(position, nextPoint, 0) then break end
+        point = nextPoint
+    end
+    return point
+end
+
 -- True if the spider has walked into a lit fire
 local function touchingFire(field, spider)
     for _, fire in ipairs(field.Fires) do
@@ -210,13 +214,17 @@ local function enemyNear(spider, data)
     return data.POR_FireSeekEnemyNear
 end
 
--- Nehemiah's upgraded cake: Rock Blue Spiders walk into lit fires and become Coal Blue Spiders, unless an enemy is close
+-- Nehemiah's upgraded cake: Rock Blue Spiders walk into lit fires and become Coal Blue Spiders, unless an enemy is close; the spider keeps its own rests and bursts, and only where a burst goes changes, aimed at the route to the fire on the frame the burst begins
 function BIRTHCAKE_COMPAT.RockSpiderSeekFire(_, spider)
     if not BirthcakeRebaked then return end
     local data = spider:GetData()
     if data.POR_RockShell ~= POR.ROCK_SPIDER_ROCK then return end
     local player = spider.Player
     if not player or not cakeUpgraded(player, NEHEMIAH_TYPE) then return end
+
+    local hasTarget = spider.TargetPosition:LengthSquared() > 0
+    local burstStart = hasTarget and not data.POR_FireSeekHadTarget
+    data.POR_FireSeekHadTarget = hasTarget
 
     local field = refreshFireField()
     if not field.Dist then return end
@@ -226,11 +234,11 @@ function BIRTHCAKE_COMPAT.RockSpiderSeekFire(_, spider)
         SFXManager():Play(SoundEffect.SOUND_FIREDEATH_HISS, 0.6)
         return
     end
-    if enemyNear(spider, data) then return end
+    if not burstStart or enemyNear(spider, data) then return end
 
-    local target = nextFireStep(field, spider.Position)
+    local target = burstTarget(field, spider.Position)
     if not target then return end
-    spider.Velocity = spider.Velocity * 0.6 + (target - spider.Position):Resized(FIRE_SEEK_SPEED) * 0.4
+    spider.TargetPosition = target
 end
 
 return BIRTHCAKE_COMPAT
