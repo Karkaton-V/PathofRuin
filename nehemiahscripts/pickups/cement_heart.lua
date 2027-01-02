@@ -235,6 +235,17 @@ local function addOne(player, hp, originalAddHealth, ...)
     data.Cached = {}
 end
 
+-- Mends a cracked Cement Heart by part of a heart, such as a recalled Sumptorium clot, and reports whether one was there to mend
+local function mendCracked(player, hp)
+    for _, cement in ipairs(cementMask(CustomHealthAPI.Helper.GetSavedata(player))) do
+        if cement.HP > 0 and cement.HP < CEMENT_HEART.MAX_HP then
+            cement.HP = math.min(CEMENT_HEART.MAX_HP, cement.HP + hp)
+            return true
+        end
+    end
+    return false
+end
+
 -- Sends every Cement Heart gained, whether from a pickup, a start, a card or the library itself, through the same placement
 local function hookAddHealth()
     CustomHealthAPI.POR_CementOriginals = CustomHealthAPI.POR_CementOriginals or {}
@@ -248,8 +259,9 @@ local function hookAddHealth()
         for _ = 1, math.floor(hp / CEMENT_HEART.MAX_HP) do
             addOne(player, CEMENT_HEART.MAX_HP, originalAddHealth, ...)
         end
-        if hp % CEMENT_HEART.MAX_HP > 0 then
-            addOne(player, hp % CEMENT_HEART.MAX_HP, originalAddHealth, ...)
+        local part = hp % CEMENT_HEART.MAX_HP
+        if part > 0 and not mendCracked(player, part) then
+            addOne(player, part, originalAddHealth, ...)
         end
     end
 end
@@ -473,7 +485,7 @@ local function gainFromPickup(player)
     data.Cached = {}
 end
 
--- Collects a Cement Heart where a Gold Heart could go, or where a cracked one can be mended once no heart is free, so one with nowhere to go stays on the floor
+-- Collects a Cement Heart where a Gold Heart could go, or where a cracked one can be mended once no heart is free, so one with nowhere to go stays on the floor, as it does for coin and Lost health, which have no hearts for it
 function CEMENT_HEART.OnPickupCollide(_, pickup, collider, low)
     if pickup.SubType ~= CEMENT_HEART.SUBTYPE_SINGLE and pickup.SubType ~= CEMENT_HEART.SUBTYPE_DOUBLE then
         return
@@ -483,6 +495,7 @@ function CEMENT_HEART.OnPickupCollide(_, pickup, collider, low)
     if not player then return end
     if pickup:GetData().POR_CementHeartCollected then return end
     if not pickup:GetSprite():IsPlaying("Idle") then return end -- only react on a fresh touch
+    if CustomHealthAPI.Helper.PlayerIsIgnored(player) then return false end
     if not CustomHealthAPI.Library.CanPickKey(player, CEMENT_HEART.KEY) and #crackedCements(player) == 0 then return false end
 
     pickup:GetData().POR_CementHeartCollected = true
