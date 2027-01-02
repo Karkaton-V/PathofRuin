@@ -6,16 +6,22 @@ local function blanketState(player)
     return POR:RunSave(player) or player:GetData()
 end
 
--- Reduces the first hit each floor to exactly half a heart, including the Womb-onward full-heart hits
+-- True when the blanket will cut this hit down to half a heart, so a fatal-hit save can wait for the reduced hit
+function POR.WoolenBlanketWouldReduce(player, amount, damageFlags)
+    if not player:HasCollectible(WOOLENBLANKET_ITEM_ID) then return false end
+    if POR.CementHeart.WouldAbsorb(player, damageFlags) then return false end
+    if player:GetData().POR_WoolenBlanketApplying or blanketState(player).POR_WoolenBlanketUsedThisFloor then return false end
+    return POR.EffectiveHitDamage(amount, damageFlags) > 1
+end
+
+-- Reduces the first hit each floor to exactly half a heart, including the Womb-onward full-heart hits; a hit a Cement Heart absorbs leaves it unspent
 function POR.WoolenBlanketTakeDamage(_, entity, amount, damageFlags, source, countdownFrames)
     local player = entity:ToPlayer()
     if not player then return end
-    if not player:HasCollectible(WOOLENBLANKET_ITEM_ID) then return end
 
-    local pData = player:GetData()
-    local state = blanketState(player)
-    if not pData.POR_WoolenBlanketApplying and not state.POR_WoolenBlanketUsedThisFloor and POR.EffectiveHitDamage(amount, damageFlags) > 1 then
-        state.POR_WoolenBlanketUsedThisFloor = true
+    if POR.WoolenBlanketWouldReduce(player, amount, damageFlags) then
+        local pData = player:GetData()
+        blanketState(player).POR_WoolenBlanketUsedThisFloor = true
         pData.POR_WoolenBlanketApplying = true
         player:TakeDamage(1, damageFlags | DamageFlag.DAMAGE_NO_MODIFIERS, source, countdownFrames)
         pData.POR_WoolenBlanketApplying = false

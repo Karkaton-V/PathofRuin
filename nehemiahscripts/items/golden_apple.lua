@@ -10,7 +10,7 @@ local function getTotalHealth(player)
     return player:GetHearts() + player:GetSoulHearts() + player:GetBoneHearts()
 end
 
--- Grants a golden heart right before a fatal hit, so it absorbs the damage instead
+-- Grants a golden heart right before a fatal hit, so it absorbs the damage instead; a hit Woolen Blanket will cut down is judged after the cut
 function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, countdownFrames)
     local player = entity:ToPlayer()
     if not player then return end
@@ -20,6 +20,7 @@ function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, count
     if player:HasInvincibility() then return false end -- still within the i-frames from a previous save
     if amount < getTotalHealth(player) then return end -- not fatal; let it through normally
     if POR.CementHeart.WouldAbsorb(player, damageFlags) then return end
+    if POR.WoolenBlanketWouldReduce(player, amount, damageFlags) then return end
 
     player:AddGoldenHearts(1)
     player:AddSoulHearts(1)
