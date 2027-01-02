@@ -308,7 +308,73 @@ end
 
 --#region Pickup collection
 
--- Collects a Cement Heart only where a Gold Heart could go, so one with no heart to sit on stays on the floor
+-- The player's cracked Cement Hearts, in no particular order
+local function crackedCements(player)
+    local data = CustomHealthAPI.Helper.GetSavedata(player)
+    local def = CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY]
+    local mask = data and data.OverlayHealthMaskLayers[def.OverlayLayerIndex] and data.OverlayHealthMaskLayers[def.OverlayLayerIndex][def.MaskIndex]
+    local cracked = {}
+    for _, overlay in ipairs(mask or {}) do
+        if overlay.HP > 0 and overlay.HP < CEMENT_HEART.MAX_HP then cracked[#cracked + 1] = overlay end
+    end
+    return cracked, data
+end
+
+-- The player's Cement Hearts in the order hits reach them, right-most first
+local function cementsInHitOrder(player)
+    CustomHealthAPI.Helper.GetSavedata(player).Cached = {}
+    local red, soul, bone = CustomHealthAPI.Helper.GetDamageStreams(player)
+    local first = (red and #red > 0 and red) or (soul and #soul > 0 and soul) or bone or {}
+    local seen, order = {}, {}
+    for _, stream in ipairs({ first, red or {}, soul or {}, bone or {} }) do
+        for _, entry in ipairs(stream) do
+            local cement = cementOn(entry)
+            if cement and not seen[cement] then
+                seen[cement] = true
+                order[#order + 1] = cement
+            end
+        end
+    end
+    return order
+end
+
+-- The cracked Cement Heart the next hit would reach first
+local function firstCrackedToBeHit(player)
+    for _, cement in ipairs(cementsInHitOrder(player)) do
+        if cement.HP < CEMENT_HEART.MAX_HP then return cement end
+    end
+end
+
+-- Moves cracked Cement Hearts to the right of full ones, so the newest full one sits further left; only the cement moves, never the heart beneath
+local function crackedToTheRight(player)
+    local order = cementsInHitOrder(player)
+    local hps = {}
+    for i, cement in ipairs(order) do hps[i] = cement.HP end
+    table.sort(hps)
+    for i, cement in ipairs(order) do cement.HP = hps[i] end
+end
+
+-- One Cement Heart from a pickup: a full new one on a free heart, with cracked ones pushed to its right; with no free heart it mends the cracked one that would be hit first, with nothing left over
+local function gainFromPickup(player)
+    local cracked, data = crackedCements(player)
+    if CustomHealthAPI.Library.CanPickKey(player, CEMENT_HEART.KEY) then
+        local crackedHP = {}
+        for i, overlay in ipairs(cracked) do
+            crackedHP[i] = overlay.HP
+            overlay.HP = CEMENT_HEART.MAX_HP
+        end
+        CustomHealthAPI.Library.AddHealth(player, CEMENT_HEART.KEY, CEMENT_HEART.MAX_HP)
+        for i, overlay in ipairs(cracked) do overlay.HP = crackedHP[i] end
+        crackedToTheRight(player)
+    else
+        local target = firstCrackedToBeHit(player) or cracked[1]
+        if not target then return end
+        target.HP = CEMENT_HEART.MAX_HP
+    end
+    data.Cached = {}
+end
+
+-- Collects a Cement Heart where a Gold Heart could go, or where a cracked one can be mended once no heart is free, so one with nowhere to go stays on the floor
 function CEMENT_HEART.OnPickupCollide(_, pickup, collider, low)
     if pickup.SubType ~= CEMENT_HEART.SUBTYPE_SINGLE and pickup.SubType ~= CEMENT_HEART.SUBTYPE_DOUBLE then
         return
@@ -318,15 +384,16 @@ function CEMENT_HEART.OnPickupCollide(_, pickup, collider, low)
     if not player then return end
     if pickup:GetData().POR_CementHeartCollected then return end
     if not pickup:GetSprite():IsPlaying("Idle") then return end -- only react on a fresh touch
-    if not CustomHealthAPI.Library.CanPickKey(player, CEMENT_HEART.KEY) then return false end
+    if not CustomHealthAPI.Library.CanPickKey(player, CEMENT_HEART.KEY) and #crackedCements(player) == 0 then return false end
 
     pickup:GetData().POR_CementHeartCollected = true
     pickup.EntityCollisionClass = EntityCollisionClass.ENTCOLL_NONE
     pickup:GetSprite():Play("Collect", true)
     SFXManager():Play(SoundEffect.SOUND_ROCK_CRUMBLE, 0.8, 0, false, 1.4) -- placeholder pickup sound
 
-    local hp = (pickup.SubType == CEMENT_HEART.SUBTYPE_DOUBLE) and (CEMENT_HEART.MAX_HP * 2) or CEMENT_HEART.MAX_HP
-    CustomHealthAPI.Library.AddHealth(player, CEMENT_HEART.KEY, hp)
+    for _ = 1, (pickup.SubType == CEMENT_HEART.SUBTYPE_DOUBLE) and 2 or 1 do
+        gainFromPickup(player)
+    end
 
     POR.scrum_master_schedule.Schedule(20, function()
         if pickup and pickup:Exists() then
