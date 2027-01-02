@@ -36,6 +36,10 @@ if EID then
 
     EID:setModIndicatorIcon("RuinIcon")
 
+    local cementHeartText = "{{CementHeart}} Armor over one of Isaac's hearts, like a Gold Heart#The first hit on that heart cracks it and the second breaks it, and neither does damage; an explosion breaks it at once#Breaking scatters stone dust#{{Player" .. POR.PlayerTypes.CONDEMNED .. "}} As The Condemned, breaking it petrifies nearby enemies for 3 seconds, and tinted rocks drop Cement Hearts instead of soul hearts"
+    EID:addEntity(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, 100, "Cement Heart", cementHeartText)
+    EID:addEntity(EntityType.ENTITY_PICKUP, PickupVariant.PICKUP_HEART, 101, "Double Cement Heart", "Gives 2 Cement Hearts#" .. cementHeartText)
+
     -- Both Nehemiahs' co-op menu heads, shrunk to the size of EID's own player icons, used by EID wherever it shows a player icon, like the Birthright header
     local playerIcons = Sprite()
     playerIcons:Load("gfx/eid_player_icons_por.anm2", true)
@@ -57,14 +61,14 @@ if EID then
 
 
     -- Birthrights
-    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into rock spiders#{{Indent}} Rock spiders act like blue spiders, but their rock shell takes the first hit, leaving a blue spider behind", "Nehemiah")
+    EID:addBirthright(POR.PlayerTypes.NEHEMIAH, "{{CementHeart}} Rock chunks thrown by Nehemiah have a chance to break up into rock spiders#{{Indent}} Rock spiders act like blue spiders, but their rock shell takes the first hit, leaving a blue spider behind#{{Indent}} Some are Tinted Rock Spiders, which pay out like a tinted rock, or Coal Spiders, which leave a fire", "Nehemiah")
     EID:addBirthright(POR.PlayerTypes.CONDEMNED, "{{SoulofNehemiah}} {{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra becomes {{Collectible" .. POR.Items.BOOK_OF_NEHEMIAH .. "}} Book of Nehemiah#Let loose the chains of fate and reclaim your rightful glory", "The Condemned")
 
     -- Active Items
     EID:addCollectible(POR.Items.HAPPY_HOUR, "{{ArrowUp}} All stats up +10% for the current room#Isaac also gets the effect of a random worm trinket for the room#Stacks with repeated uses", "Happy Hour")
     EID:addCollectible(POR.Items.NEHEMIAHS_HAMMER, "Gives Isaac a one-use melee weapon#Breaking rocks with the hammer dislodges chunks of stone that Isaac can throw at enemies", "Nehemiah's Hammer")
     EID:addCollectible(POR.Items.GOLD_BRICK, "For the current room, Isaac shoots golden rock tears#50% chance to turn hit enemies to gold like {{Collectible202}} Midas' Touch, making them drop coins", "Gold Brick")
-    EID:addCollectible(POR.Items.BOOK_OF_EZRA, "Summons a ray of moonlight in the current room#{{ArrowUp}} Walking into it grants up to +50% all stats, fading over time#{{Shop}} As The Condemned in a shop, raids it instead: clears the stock and summons Greed (once per floor)#{{Indent}} Killing Greed spawns a trapdoor to the {{Collectible602}} Member Card shop", "Book of Ezra")
+    EID:addCollectible(POR.Items.BOOK_OF_EZRA, "Summons a ray of moonlight in the current room#{{ArrowUp}} Walking into it grants up to +50% all stats, fading over time#Moonlights stack, each fading on its own#{{Shop}} As The Condemned in a shop, raids it instead: clears the stock and summons Greed (once per floor)#{{Indent}} Killing Greed spawns a trapdoor to the {{Collectible602}} Member Card shop", "Book of Ezra")
     EID:addCollectible(POR.Items.BOOK_OF_NEHEMIAH, "{{Collectible" .. POR.Items.BOOK_OF_EZRA .. "}} Book of Ezra + {{Collectible160}} Crack the Sky#The moonlight also dispels all curses except Labyrinth#{{Shop}} As The Condemned in a shop, raids it with Super Greed instead (once per floor)#{{Indent}} Killing it turns the shop into a Super Secret Shop, with better stock the more luck Isaac has", "Book of Nehemiah")
     EID:addCollectible(POR.Items.BAG_O_BOMBS, "Turns {{Bomb}} bombs into {{ThrowBomb}} throwable bombs, and back again", "Bag O' Bombs")
 
@@ -151,6 +155,25 @@ if EID then
         for card, text in pairs(CLOTH_LINES) do
             EID:addTarotClothBuffsCondition(card, text)
         end
+    end
+
+    EID:addSynergyCondition(POR.Items.GOLDEN_APPLE, CollectibleType.COLLECTIBLE_APPLE, "Razor blade tears have a 50% chance to turn enemies to gold")
+
+    local ABYSS_LINES = {
+        [POR.Items.HAPPY_HOUR] = "1 burgundy locust that deals 33-200% of Isaac's damage, rolled each hit",
+        [POR.Items.GOLD_BRICK] = "1 gold locust that deals 1x Isaac's damage plus 0.01x per coin held, up to 9.99x",
+        [POR.Items.GOLDEN_APPLE] = "1 gold locust that deals 1x Isaac's damage plus 0.01x per coin held, up to 9.99x",
+        [POR.Items.BOOK_OF_EZRA] = "1 white locust that deals 1.5x Isaac's damage, 0.1x less each floor, down to 1x",
+        [POR.Items.BOOK_OF_NEHEMIAH] = "1 white locust that deals 1.5x Isaac's damage, 0.1x less each floor, down to 1x",
+        [POR.Items.HOLY_SMOKES] = "1 orange locust that burns enemies",
+        [POR.Items.CURSED_RING] = "1 dark purple locust that {{Sealed}} seals enemies",
+        [POR.Items.PISTANTHROPHOBIA] = "1 dark purple locust that {{Sealed}} seals enemies",
+        [POR.Items.SPIKE] = "1 big fast brown locust",
+        [POR.Items.ORPIMENT] = "1 small light green locust that {{Poison}} poisons enemies, dealing 3x tear damage as poison#{{Indent}} Poisoned enemies burst into {{Poison}} poison creep when they die, dealing the same damage to nearby enemies with a 20% chance to poison them too, scaling with luck#{{Indent}} 33% chance to leave a gas cloud that explodes if touched by fire",
+        [POR.Items.AMMONIAC] = "3 small locusts: an orange one that burns, a grey one that confuses and a light blue one that freezes",
+    }
+    for item, text in pairs(ABYSS_LINES) do
+        EID:addAbyssSynergiesCondition(item, text)
     end
 
     -- Transformation Pointers

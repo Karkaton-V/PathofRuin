@@ -51,7 +51,7 @@ function POR:TaintedNehemiahInit(player)
     player:AddCollectible(POR.Items.PISTANTHROPHOBIA, 0, false)
     pool:RemoveCollectible(POR.Items.PISTANTHROPHOBIA)
 
-    CustomHealthAPI.Library.AddHealth(player, POR.CementHeart.KEY, POR.CementHeart.MAX_HP) -- replaces the vanilla armor players.xml no longer grants
+    POR.CementHeart.AddOnLeftMostHeart(player)
 end
 
 POR.NehemiahDamageMult = 1.15
@@ -304,25 +304,37 @@ local ROCK_SPIDER_SHELLS = {
     [POR.ROCK_SPIDER_COAL]   = { Anm2 = "gfx/818.002_coal spider 1.anm2" },
 }
 
--- Spawns a friendly blue spider dressed as a Rock, Tinted Rock or Coal Spider, whose shell takes its first fatal hit
-function POR.SpawnRockSpider(position, velocity, player, shell)
-    shell = ROCK_SPIDER_SHELLS[shell] and shell or POR.ROCK_SPIDER_ROCK
-    local spider = Isaac.Spawn(EntityType.ENTITY_FAMILIAR, FamiliarVariant.BLUE_SPIDER, 0, position, velocity, player)
+-- Dresses a spider in a shell's sprite, playing the given animation
+local function dressShell(spider, shell, animation)
     local sprite = spider:GetSprite()
     sprite:Load(ROCK_SPIDER_SHELLS[shell].Anm2, true)
-    sprite:Play("Appear", true)
+    sprite:Play(animation, true)
     spider:GetData().POR_RockShell = shell
+end
+
+-- Rolls a shell the way a thrown stone rolls its kind, so the same hooks count: Tinted at the stone's golden chance, Coal at its tinted chance scaled by coalMult, Rock otherwise
+function POR.RollRockSpiderShell(player, coalMult)
+    local kind = POR.ROCKTABLE:RollKind(player, coalMult)
+    if kind == POR.ROCKTABLE.KIND_GOLDEN then return POR.ROCK_SPIDER_TINTED end
+    if kind == POR.ROCKTABLE.KIND_TINTED then return POR.ROCK_SPIDER_COAL end
+    return POR.ROCK_SPIDER_ROCK
+end
+
+-- Spawns a friendly blue spider dressed as a Rock, Tinted Rock or Coal Spider, whose shell takes its first fatal hit; with no shell given it rolls one
+function POR.SpawnRockSpider(position, velocity, player, shell, coalMult)
+    if not ROCK_SPIDER_SHELLS[shell] then
+        shell = POR.RollRockSpiderShell(player, coalMult)
+    end
+    local spider = Isaac.Spawn(EntityType.ENTITY_FAMILIAR, FamiliarVariant.BLUE_SPIDER, 0, position, velocity, player)
+    dressShell(spider, shell, "Appear")
     return spider
 end
 
 -- Swaps a shelled spider's shell for another kind in place, keeping the animation it was playing
 function POR.SetRockSpiderShell(spider, shell)
     if not ROCK_SPIDER_SHELLS[shell] or not spider:GetData().POR_RockShell then return end
-    local sprite = spider:GetSprite()
-    local animation = sprite:GetAnimation()
-    sprite:Load(ROCK_SPIDER_SHELLS[shell].Anm2, true)
-    sprite:Play(animation ~= "" and animation or "Appear", true)
-    spider:GetData().POR_RockShell = shell
+    local animation = spider:GetSprite():GetAnimation()
+    dressShell(spider, shell, animation ~= "" and animation or "Appear")
 end
 
 -- The shell's own payout when it cracks: a tinted shell pays out like a tinted stone, a coal shell leaves a fire that burns enemies

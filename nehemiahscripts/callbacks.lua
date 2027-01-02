@@ -117,6 +117,12 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,     POR.GoldBrickClearAll)
 
 -- Golden Apple; filtered to players so enemy damage never reaches it
 POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.GoldenAppleTakeDamage, EntityType.ENTITY_PLAYER)
+POR:AddCallback(ModCallbacks.MC_PRE_TEAR_COLLISION, POR.GoldenAppleRazorGold)
+
+-- Abyss locusts
+POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, POR.AbyssLocusts.OnNewLevel)
+POR:AddCallback(ModCallbacks.MC_USE_ITEM, POR.AbyssLocusts.OnAbyssUse, CollectibleType.COLLECTIBLE_ABYSS)
+POR:AddCallback(ModCallbacks.MC_ENTITY_TAKE_DMG, POR.AbyssLocusts.OnTakeDamage)
 
 -- Happy Hour
 POR:AddPriorityCallback(ModCallbacks.MC_EVALUATE_CACHE, CallbackPriority.LATE, POR.HappyHourEvaluateCache)
@@ -159,17 +165,25 @@ POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM,      POR.ButterflyWingsNewRoom)
 
 -- Card Pool (unlock-gated Tarot/Reverse Tarot/Suit/Special/Rune swaps, on fresh card rolls only)
 POR:AddCallback(ModCallbacks.MC_GET_CARD, POR.CardPool.OnGetCard)
+POR:AddCallback(ModCallbacks.MC_PRE_ADD_COLLECTIBLE,  POR.CardPool.OnBoosterPackAdd)
+POR:AddCallback(ModCallbacks.MC_POST_ADD_COLLECTIBLE, POR.CardPool.OnBoosterPackAdded, CollectibleType.COLLECTIBLE_BOOSTER_PACK)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,    POR.CardPool.OnBoosterPackCardInit, PickupVariant.PICKUP_TAROTCARD)
 
 -- Cement Heart
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT,      POR.CementHeart.FixPickupSprite, PickupVariant.PICKUP_HEART)
 POR:AddCallback(ModCallbacks.MC_POST_PICKUP_UPDATE,    POR.CementHeart.OnPickupUpdate,  PickupVariant.PICKUP_HEART)
 POR:AddCallback(ModCallbacks.MC_PRE_PICKUP_COLLISION,  POR.CementHeart.OnPickupCollide, PickupVariant.PICKUP_HEART)
-POR:AddCallback(ModCallbacks.MC_POST_PICKUP_SELECTION, POR.CementHeart.OnHeartSelection)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT, POR.CementHeart.OnHeartInit, PickupVariant.PICKUP_HEART)
+POR:AddCallback(ModCallbacks.MC_POST_GRID_ROCK_DESTROY, POR.CementHeart.OnTintedRockDestroyed)
+POR:AddCallback(ModCallbacks.MC_POST_PICKUP_INIT, POR.CementHeart.OnTintedRockHeartInit, PickupVariant.PICKUP_HEART)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, POR.CementHeart.ClearTintedRockBreaks)
+table.insert(POR.ROCKTABLE.TintedPickupOverrides, POR.CementHeart.TintedStonePickup)
 
 -- Cement Heart, Custom Health API hooks
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_DAMAGED, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnHealthDamaged)
-CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.PRE_HEALTH_RENDER, CustomHealthAPI.Enums.CallbackPriorities.EARLY, POR.CementHeart.OnRenderHeart)
+CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.POST_OVERLAY_BROKEN, CustomHealthAPI.Enums.CallbackPriorities.LATE, POR.CementHeart.OnOverlayBroken, POR.CementHeart.KEY)
 CustomHealthAPI.Library.AddCallback(POR, CustomHealthAPI.Enums.Callbacks.POST_SUMPTORIUM_CLOT_INIT, CustomHealthAPI.Enums.CallbackPriorities.LATE, POR.CementHeart.OnClotInit, POR.CementHeart.KEY)
+POR:AddCallback(CustomHealthAPI.Enums.Callbacks.ON_SAVE, POR.CementHeart.OnHealthSave)
+POR:AddCallback(CustomHealthAPI.Enums.Callbacks.ON_LOAD, POR.CementHeart.OnHealthLoad)
 
 -- Other Cards (Misprinted Hierophant/Justice, Suicide King, King of Clubs, Jack of Diamonds, Graceful/Disgraceful Charity)
 POR:AddCallback(ModCallbacks.MC_USE_CARD,             POR.OtherCards.OnUseCard)
@@ -241,6 +255,8 @@ table.insert(POR.HappyHourExtraWorms,         POR.FiendFolioCompat.HappyHourKing
 POR:AddCallback(ModCallbacks.MC_PRE_SLOT_COLLISION, POR.FiendFolioCompat.MiningMachineStone)
 POR:AddCallback(ModCallbacks.MC_POST_EFFECT_UPDATE, POR.FiendFolioCompat.CrushingAnxietyStone)
 table.insert(POR.HammerSynergies.ImpactDamageMultipliers, POR.FiendFolioCompat.BigRockStoneDamage)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.FiendFolioCompat.WrapNursingHeal)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.FiendFolioCompat.RegisterEID)
 
 -- Epiphany compat
 table.insert(POR.HammerSynergies.ImpactHooks,     POR.EpiphanyCompat.AncientMarkCollapse)
@@ -249,6 +265,11 @@ table.insert(POR.ROCKTABLE.TintedPickupOverrides, POR.EpiphanyCompat.DarkRockTin
 -- AshMod compat
 table.insert(POR.HappyHourOnUse,           POR.AshModCompat.HappyHourEarworm)
 table.insert(POR.ROCKTABLE.HandsFullTests, POR.AshModCompat.IsHoldingGloop)
+
+-- MinimapAPI compat (Super Secret Shop map icon)
+POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.MinimapAPICompat.Register)
+POR:AddCallback(ModCallbacks.MC_POST_RENDER,      POR.MinimapAPICompat.KeepShopIcon)
+POR:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL,   POR.MinimapAPICompat.ForgetShopRoom)
 
 -- StageAPI compat (leaves the Super Secret Shop backdrop alone)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.StageAPICompat.RegisterCallbacks)
@@ -280,8 +301,7 @@ POR:AddPriorityCallback(ModCallbacks.MC_POST_NPC_DEATH, CallbackPriority.LATE, P
 -- Birthcake: Rebaked compat (both Nehemiahs' cakes and their Mom's Box upgrades)
 POR:AddCallback(ModCallbacks.MC_POST_MODS_LOADED, POR.BirthcakeCompat.Register)
 POR:AddCallback(ModCallbacks.MC_POST_NPC_INIT, POR.BirthcakeCompat.RockSpiderInit, EntityType.ENTITY_ROCK_SPIDER)
-POR:AddPriorityCallback(ModCallbacks.MC_USE_ITEM, CallbackPriority.EARLY, POR.BirthcakeCompat.BookChargeBack, POR.Items.BOOK_OF_EZRA)
-POR:AddPriorityCallback(ModCallbacks.MC_USE_ITEM, CallbackPriority.EARLY, POR.BirthcakeCompat.BookChargeBack, POR.Items.BOOK_OF_NEHEMIAH)
+table.insert(POR.CementHeart.BreakHandlers, POR.BirthcakeCompat.ConcreteMites)
 POR:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, POR.BirthcakeCompat.RockSpiderSeekFire, FamiliarVariant.BLUE_SPIDER)
 
 -- TBOI Otherside Retempered compat (The Transmitter)

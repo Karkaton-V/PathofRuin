@@ -10,7 +10,7 @@ local function getTotalHealth(player)
     return player:GetHearts() + player:GetSoulHearts() + player:GetBoneHearts()
 end
 
--- Grants a golden heart right before a fatal hit, so it absorbs the damage instead
+-- Grants a golden heart right before a fatal hit, so it absorbs the damage instead; a hit Woolen Blanket will cut down is judged after the cut
 function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, countdownFrames)
     local player = entity:ToPlayer()
     if not player then return end
@@ -19,6 +19,8 @@ function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, count
 
     if player:HasInvincibility() then return false end -- still within the i-frames from a previous save
     if amount < getTotalHealth(player) then return end -- not fatal; let it through normally
+    if POR.CementHeart.WouldAbsorb(player, damageFlags) then return end
+    if POR.WoolenBlanketWouldReduce(player, amount, damageFlags) then return end
 
     player:AddGoldenHearts(1)
     player:AddSoulHearts(1)
@@ -27,4 +29,17 @@ function POR.GoldenAppleTakeDamage(_, entity, amount, damageFlags, source, count
     player:UseActiveItem(CollectibleType.COLLECTIBLE_MIDAS_TOUCH, UseFlag.USE_NOANNOUNCER | UseFlag.USE_NOANIM | UseFlag.USE_OWNED)
     for _, onTrigger in ipairs(POR.GoldenAppleOnTrigger) do onTrigger(player) end
     player:RemoveCollectible(GOLDENAPPLE_ITEM_ID)
+end
+
+local APPLE_GOLD_CHANCE = 0.5
+local APPLE_GOLD_FRAMES = 150
+
+-- Golden Apple + Apple!: a razor blade tear has a 50% chance to turn the enemy it hits to gold, like Midas' Touch
+function POR.GoldenAppleRazorGold(_, tear, collider)
+    if tear.Variant ~= TearVariant.RAZOR then return end
+    local player = tear.SpawnerEntity and tear.SpawnerEntity:ToPlayer()
+    if not player or not player:HasCollectible(GOLDENAPPLE_ITEM_ID) or not player:HasCollectible(CollectibleType.COLLECTIBLE_APPLE) then return end
+    if not collider:IsVulnerableEnemy() or collider:HasEntityFlags(EntityFlag.FLAG_FRIENDLY) then return end
+    if player:GetCollectibleRNG(GOLDENAPPLE_ITEM_ID):RandomFloat() >= APPLE_GOLD_CHANCE then return end
+    collider:AddMidasFreeze(EntityRef(player), APPLE_GOLD_FRAMES)
 end

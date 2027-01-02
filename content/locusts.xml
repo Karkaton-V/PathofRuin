@@ -1,0 +1,25 @@
+<locusts gfxroot="gfx/familiar/locusts/">
+	<color name="por_burgundy" r="170" g="20" b="60" or="60" og="-40" ob="0"/>
+	<color name="por_gold" r="202" g="178" b="0" or="150" og="150" ob="-255"/>
+	<color name="por_white" r="255" g="255" b="255" or="150" og="150" ob="150"/>
+	<color name="por_orange" r="255" g="115" b="0" or="100" og="60" ob="0"/>
+	<color name="por_darkpurple" r="126" g="12" b="174" or="0" og="-150" ob="0"/>
+	<color name="por_brown" r="80" g="50" b="30" or="25" og="12" ob="10"/>
+	<color name="por_lightgreen" r="140" g="255" b="110" or="20" og="60" ob="0"/>
+	<color name="por_grey" r="120" g="120" b="120" or="10" og="10" ob="10"/>
+	<color name="por_lightblue" r="122" g="242" b="238" or="0" og="20" ob="50"/>
+
+	<!-- Happy Hour -->			<locust id="1" color="por_burgundy" />
+	<!-- Gold Brick -->			<locust id="3" color="por_gold" />
+	<!-- Book of Ezra -->		<locust id="4" color="por_white" />
+	<!-- Book of Nehemiah -->	<locust id="5" color="por_white" />
+	<!-- Golden Apple -->		<locust id="6" color="por_gold" />
+	<!-- Holy Smokes! -->		<locust id="7" color="por_orange" tearFlags2="22" />
+	<!-- Cursed Ring -->		<locust id="11" color="por_darkpurple" />
+	<!-- Pistanthrophobia -->	<locust id="12" color="por_darkpurple" />
+	<!-- Spike -->				<locust id="18" color="por_brown" scale="1.15" speed="1.15" />
+	<!-- Orpiment -->			<locust id="19" color="por_lightgreen" scale="0.75" />
+	<!-- Ammoniac -->			<locust id="20" color="por_orange" scale="0.6" tearFlags2="22" />
+	<!-- Ammoniac -->			<locust id="20" color="por_grey" scale="0.6" tearFlags2="14" />
+	<!-- Ammoniac -->			<locust id="20" color="por_lightblue" scale="0.6" tearFlags2="65" />
+</locusts>

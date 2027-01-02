@@ -111,6 +111,8 @@ local function applyOrpimentPoison(enemy, player, totalDamage)
     poisonedEnemies[enemy.InitSeed] = { owner = player, damage = totalDamage }
 end
 
+POR.OrpimentPoison = applyOrpimentPoison
+
 -- All of the Isaac tears are poison tears while Orpiment is held (items.xml cache="tearflag, tearcolor")
 function POR.OrpimentEvaluateCache(_, player, cacheFlag)
     if not player:HasCollectible(ORPIMENT_ITEM_ID) then return end

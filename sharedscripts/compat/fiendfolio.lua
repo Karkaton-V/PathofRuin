@@ -193,4 +193,28 @@ function FF_COMPAT.CrushingAnxietyStone(_, effect)
     effect:Remove()
 end
 
+-- Golden Apple + Green Apple: each time a Nursing enemy heals Isaac, it also drops him 1 coin; wraps Fiend Folio's own heal once every mod has loaded, since nothing else marks that moment
+function FF_COMPAT.WrapNursingHeal()
+    if not FiendFolio or not FiendFolio.nursingHeal or FF_COMPAT.NursingHealWrapped then return end
+    FF_COMPAT.NursingHealWrapped = true
+    local nursingHeal = FiendFolio.nursingHeal
+    FiendFolio.nursingHeal = function(self, player, src, ...)
+        local result = nursingHeal(self, player, src, ...)
+        local greenApple = FiendFolio.ITEM and FiendFolio.ITEM.COLLECTIBLE and FiendFolio.ITEM.COLLECTIBLE.GREEN_APPLE
+        if player and greenApple and player:HasCollectible(POR.Items.GOLDEN_APPLE) and player:HasCollectible(greenApple) then
+            player:AddCoins(1)
+        end
+        return result
+    end
+end
+
+-- Adds the EID lines for the Fiend Folio synergies once every mod has loaded
+function FF_COMPAT.RegisterEID()
+    if not FiendFolio or not EID then return end
+    local greenApple = FiendFolio.ITEM and FiendFolio.ITEM.COLLECTIBLE and FiendFolio.ITEM.COLLECTIBLE.GREEN_APPLE
+    if greenApple and greenApple > 0 then
+        EID:addSynergyCondition(POR.Items.GOLDEN_APPLE, greenApple, "{{Coin}} Each time a Nursing enemy heals Isaac, it also gives 1 coin")
+    end
+end
+
 return FF_COMPAT

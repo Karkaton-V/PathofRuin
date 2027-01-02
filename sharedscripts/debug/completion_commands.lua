@@ -1,4 +1,4 @@
--- Debug console commands that toggle the completion marks for both Nehemiahs, since the marks are save data no run can reach; a picks Nehemiah, b picks Tainted Nehemiah
+-- Debug console commands that toggle the completion marks for both Nehemiahs, since the marks are save data no run can reach; a picks Nehemiah, b picks Tainted Nehemiah; nehemiah_excavate_all unlocks every Path of Ruin achievement
 
 local COMMANDS = {}
 POR.CompletionCommands = COMMANDS
@@ -28,6 +28,9 @@ local MARKS = {
     { Token = "mother",     Field = "Mother" },
     { Token = "beast",      Field = "Beast" },
 }
+
+local EXCAVATE_COMMAND = "nehemiah_excavate_all"
+local OWN_ACHIEVEMENT = "POR_Nehemiah" -- any achievement of ours, read only to learn which mod the achievements.xml entries come from
 
 local MARK_BY_TOKEN = {}
 for _, mark in ipairs(MARKS) do
@@ -111,8 +114,34 @@ local function applyAll(marks, requested)
     return value
 end
 
+-- Unlocks every achievement in this mod's achievements.xml without popups, read from the game's own list so new achievements are covered; marks and save flags are left alone
+local function excavateAll()
+    if type(XMLData) ~= "table" or type(XMLData.GetEntryById) ~= "function" then
+        return "POR: XMLData is unavailable, so the achievements cannot be listed"
+    end
+    local own = XMLData.GetEntryById(XMLNode.ACHIEVEMENT, Isaac.GetAchievementIdByName(OWN_ACHIEVEMENT))
+    if not own or not own.sourceid then
+        return "POR: could not find this mod's achievements"
+    end
+
+    local data = Isaac.GetPersistentGameData()
+    local total, unlocked = 0, 0
+    for id = Achievement.DEAD_GOD + 1, XMLData.GetNumEntries(XMLNode.ACHIEVEMENT) do
+        local entry = XMLData.GetEntryById(XMLNode.ACHIEVEMENT, id)
+        if entry and entry.sourceid == own.sourceid then
+            total = total + 1
+            if not data:Unlocked(id) then
+                data:TryUnlock(id, true)
+                unlocked = unlocked + 1
+            end
+        end
+    end
+    return "POR: unlocked " .. unlocked .. " of " .. total .. " Path of Ruin achievements; item and trinket pools follow from the next run"
+end
+
 -- Handles every nehemiah_ command and its shorthands, reporting what changed and for whom back to the console
 function COMMANDS.OnCommand(_, command, args)
+    if string.lower(command or "") == EXCAVATE_COMMAND then return excavateAll() end
     local token = parseCommand(string.lower(command or ""))
     if not token then return end
 
@@ -169,6 +198,7 @@ function COMMANDS.RegisterConsoleCommands()
     for _, entry in ipairs(entries) do
         pcall(Console.RegisterCommand, entry[1], entry[2], entry[1] .. usage, false, AutocompleteType and AutocompleteType.NONE or 0)
     end
+    pcall(Console.RegisterCommand, EXCAVATE_COMMAND, "Unlocks every Path of Ruin achievement, however it is normally earned", EXCAVATE_COMMAND, false, AutocompleteType and AutocompleteType.NONE or 0)
 end
 
 

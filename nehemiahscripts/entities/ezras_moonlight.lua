@@ -31,7 +31,7 @@ local function removeFloorCurses()
     level:RemoveCurses(level:GetCurses() & ~LevelCurse.CURSE_OF_LABYRINTH)
 end
 
--- Holds on the last frame of Appear, then grants the buff and plays Disappear on player contact
+-- Holds on the last frame of Appear, then grants the buff and plays Disappear on player contact; each moonlight adds its own buff on top of any still fading
 ---@param effect EntityEffect
 ---@function
 function EZRA_MOONLIGHT:MoonlightUpdate(effect)
@@ -55,7 +55,9 @@ function EZRA_MOONLIGHT:MoonlightUpdate(effect)
     for _, ent in ipairs(Isaac.FindInRadius(effect.Position, COLLISION_RADIUS, EntityPartition.PLAYER)) do
         local player = ent:ToPlayer()
         if player then
-            player:GetData().POR_EzraBuffFramesLeft = BUFF_DURATION_FRAMES
+            local pData = player:GetData()
+            pData.POR_EzraBuffs = pData.POR_EzraBuffs or {}
+            table.insert(pData.POR_EzraBuffs, BUFF_DURATION_FRAMES)
             player:AddCacheFlags(BUFF_CACHE_FLAGS, true)
             player:EvaluateItems()
 
@@ -70,32 +72,40 @@ function EZRA_MOONLIGHT:MoonlightUpdate(effect)
     end
 end
 
--- Extra frames this player's fade is stretched over by mod synergies
-local function extraFadeFrames(player)
-    local compat = POR.BirthcakeCompat
-    return compat and compat.MoonlightExtraFadeFrames and compat.MoonlightExtraFadeFrames(player) or 0
-end
-
--- Ticks down the buff timer, slower while the fade is stretched, re-evaluating stats every few frames and when it runs out
+-- Ticks down every stacked buff on its own timer, re-evaluating stats every few frames and whenever one runs out
 function EZRA_MOONLIGHT.OnPlayerUpdate(_, player)
-    local pData = player:GetData()
-    local framesLeft = pData.POR_EzraBuffFramesLeft
-    if framesLeft and framesLeft > 0 then
-        framesLeft = math.max(0, framesLeft - BUFF_DURATION_FRAMES / (BUFF_DURATION_FRAMES + extraFadeFrames(player)))
-        pData.POR_EzraBuffFramesLeft = framesLeft
-        if framesLeft == 0 or player.FrameCount % BUFF_REFRESH_FRAMES == 0 then
-            player:AddCacheFlags(BUFF_CACHE_FLAGS, true)
-            player:EvaluateItems()
+    local buffs = player:GetData().POR_EzraBuffs
+    if not buffs or #buffs == 0 then return end
+
+    local ended = false
+    for i = #buffs, 1, -1 do
+        buffs[i] = buffs[i] - 1
+        if buffs[i] <= 0 then
+            table.remove(buffs, i)
+            ended = true
         end
+    end
+    if ended or player.FrameCount % BUFF_REFRESH_FRAMES == 0 then
+        player:AddCacheFlags(BUFF_CACHE_FLAGS, true)
+        player:EvaluateItems()
     end
 end
 
--- Applies the fading stat multiplier while the buff is active
-function EZRA_MOONLIGHT.OnEvaluateCache(_, player, cacheFlag)
-    local framesLeft = player:GetData().POR_EzraBuffFramesLeft
-    if not framesLeft or framesLeft <= 0 then return end
+-- Adds up what is left of every stacked buff, each worth up to +50% as it fades
+local function moonlightFactor(player)
+    local buffs = player:GetData().POR_EzraBuffs
+    if not buffs then return 1 end
+    local factor = 1
+    for _, framesLeft in ipairs(buffs) do
+        factor = factor + (BUFF_MAX_MULTIPLIER - 1) * (framesLeft / BUFF_DURATION_FRAMES)
+    end
+    return factor
+end
 
-    local factor = 1 + (BUFF_MAX_MULTIPLIER - 1) * (framesLeft / BUFF_DURATION_FRAMES)
+-- Applies the combined fading stat multiplier while any buff is active
+function EZRA_MOONLIGHT.OnEvaluateCache(_, player, cacheFlag)
+    local factor = moonlightFactor(player)
+    if factor <= 1 then return end
 
     if cacheFlag == CacheFlag.CACHE_DAMAGE then
         player.Damage = player.Damage * factor
