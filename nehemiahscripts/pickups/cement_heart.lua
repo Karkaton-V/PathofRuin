@@ -44,13 +44,13 @@ local function onCementBreak(player)
 end
 
 -- Runs the break handlers once for each hit that breaks Cement Hearts; overlays lost for want of a heart to sit on were not hit, so they break quietly
-function CEMENT_HEART.OnOverlayBroken(_, player, key, _, wasDamage)
+function CEMENT_HEART.OnOverlayBroken(player, key, _, wasDamage)
     if key ~= CEMENT_HEART.KEY or not wasDamage then return end
     onCementBreak(player)
 end
 
--- Dresses a clot extracted from a Cement Heart, as the API spawns every clot on the vanilla Blood Baby sprite and never loads art of its own
-function CEMENT_HEART.OnClotInit(_, familiar, key)
+-- Dresses a clot extracted from a Cement Heart, as the API spawns every clot on the vanilla Blood Baby sprite and never loads art of its own; Custom Health API callbacks get no mod argument
+function CEMENT_HEART.OnClotInit(familiar, key)
     if key ~= CEMENT_HEART.KEY then return end
 
     local sprite = familiar:GetSprite()
@@ -84,6 +84,14 @@ end
 
 local streamContext
 
+-- The library's own functions before this file wrapped them, kept across luamod reloads so a reload wraps them once, not twice
+local function original(name)
+    CustomHealthAPI.POR_CementOriginals = CustomHealthAPI.POR_CementOriginals or {}
+    local originals = CustomHealthAPI.POR_CementOriginals
+    originals[name] = originals[name] or CustomHealthAPI.Helper[name]
+    return originals[name]
+end
+
 -- Removes one overlay from the player's overlay layers
 local function removeOverlay(player, target)
     local data = CustomHealthAPI.Helper.GetSavedata(player)
@@ -112,8 +120,8 @@ end
 
 -- Each hit on a heart under a Cement Heart is cut to exactly the cement's share after every other mod has had its say: 1 HP for a normal hit, all of it for an explosion, so the heart beneath takes nothing; red-only hits skip it, like a Gold Heart
 local function hookDamage()
-    local originalDamageHealthStream = CustomHealthAPI.Helper.DamageHealthStream
-    local originalRunPreHealthDamaged = CustomHealthAPI.Helper.RunPreHealthDamagedCallback
+    local originalDamageHealthStream = original("DamageHealthStream")
+    local originalRunPreHealthDamaged = original("RunPreHealthDamagedCallback")
 
     CustomHealthAPI.Helper.DamageHealthStream = function(player, amount, flags, source, countdown, prioritizeEternal, healthStream, isForcedRedDamage)
         local previous = streamContext
@@ -235,7 +243,7 @@ end
 
 -- Wraps the one place saved health is handed back, covering both this mod's saves and Fiend Folio's
 local function hookSavedata()
-    local originalSetSavedata = CustomHealthAPI.Helper.SetSavedata
+    local originalSetSavedata = original("SetSavedata")
     CustomHealthAPI.Helper.SetSavedata = function(player, savedata)
         CEMENT_HEART.NormalizeSavedata(savedata)
         return originalSetSavedata(player, savedata)
@@ -351,19 +359,35 @@ end
 local BREAK_DUST_COUNT = 3
 local BREAK_PARTICLE_COUNT = 8
 local BREAK_PARTICLE_SPEED = 5
-local BREAK_COLOR = Color(0.75, 0.72, 0.68, 1, 0, 0, 0)
+local GOLEM_TONES = {
+    { 151, 138, 138 },
+    { 114, 102, 102 },
+    { 66, 61, 61 },
+}
+local TONE_LIFT = 1.8
+
+-- One of Golem's body tones from Fiend Folio, light to dark, as a colorize lifted so it still reads over the effect's own grey shading
+local function golemTone(index)
+    local tone = GOLEM_TONES[index]
+    local color = Color(1, 1, 1, 1)
+    color:SetColorize(tone[1] / 255 * TONE_LIFT, tone[2] / 255 * TONE_LIFT, tone[3] / 255 * TONE_LIFT, 1)
+    return color
+end
 local PETRIFY_RADIUS = 100
 local PETRIFY_FRAMES = 90
 
--- Bursts stone dust and chips at the player when a Cement Heart breaks, the way a Gold Heart scatters gold
+-- Bursts stone dust and chips in Golem's tones at the player when a Cement Heart breaks, the way a Gold Heart scatters gold
 function CEMENT_HEART.BreakDust(player)
     SFXManager():Play(SoundEffect.SOUND_ROCK_CRUMBLE, 1, 0, false, 0.9)
-    Game():SpawnParticles(player.Position, EffectVariant.ROCK_PARTICLE, BREAK_PARTICLE_COUNT, BREAK_PARTICLE_SPEED, BREAK_COLOR)
-    for _ = 1, BREAK_DUST_COUNT do
+    local game = Game()
+    for index = 1, #GOLEM_TONES do
+        game:SpawnParticles(player.Position, EffectVariant.ROCK_PARTICLE, math.ceil(BREAK_PARTICLE_COUNT / #GOLEM_TONES), BREAK_PARTICLE_SPEED, golemTone(index))
+    end
+    for i = 1, BREAK_DUST_COUNT do
         local vel = Vector.FromAngle(math.random() * 360) * (math.random() * 2)
         local dust = Isaac.Spawn(EntityType.ENTITY_EFFECT, EffectVariant.DUST_CLOUD, 0, player.Position, vel, player):ToEffect()
         dust.SpriteScale = Vector(0.6, 0.6)
-        dust.Color = BREAK_COLOR
+        dust.Color = golemTone((i - 1) % #GOLEM_TONES + 1)
         dust:SetTimeout(25)
     end
 end
