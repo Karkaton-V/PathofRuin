@@ -32,6 +32,7 @@ CustomHealthAPI.Library.RegisterHealthOverlay(CEMENT_HEART.KEY, {
     HealFlashBO = 150 / 255,
     IgnoreBleeding = true,
     SumptoriumSubType = CEMENT_HEART.CLOT_SUBTYPE,
+    OverlayMode = CustomHealthAPI.Enums.OverlayMode.STICKY_LITE,
 })
 
 CEMENT_HEART.BreakHandlers = {}
@@ -165,29 +166,115 @@ hookDamage()
 
 --#region Placement and saves
 
--- The left-most heart container, the one Tainted Nehemiah's starting Cement Heart is fixed to
-local function leftMostContainer(data)
-    for _, _, health in CustomHealthAPI.Helper.GetHealthMasksIterator(data.OtherHealthMasks or {}, false) do
-        local def = CustomHealthAPI.PersistentData.HealthDefinitions[health.Key]
-        if def and def.Type == CustomHealthAPI.Enums.HealthTypes.CONTAINER and def.KindContained ~= CustomHealthAPI.Enums.HealthKinds.NONE then
-            return health
+-- The player's Cement Heart overlays as saved
+local function cementMask(data)
+    local def = CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY]
+    local layer = data and data.OverlayHealthMaskLayers and data.OverlayHealthMaskLayers[def.OverlayLayerIndex]
+    return layer and layer[def.MaskIndex] or {}
+end
+
+-- The hearts a Cement Heart can sit on, left to right, each with its place in the health order and the Cement Heart on it, if any
+local function cementSpots(player)
+    local data = CustomHealthAPI.Helper.GetSavedata(player)
+    data.Cached = {}
+    local layerIndex = CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY].OverlayLayerIndex
+    local spots = {}
+    for index, tab in ipairs(CustomHealthAPI.Helper.GetHealthOrder(player) or {}) do
+        local health = data.OtherHealthMasks[tab.Other[1]][tab.Other[2]]
+        if CustomHealthAPI.Helper.CanOverlayHealthAtLayer(health.Key, tab.Red ~= nil, layerIndex) then
+            spots[#spots + 1] = { Index = index, Health = health, Cement = cementOn(tab) }
+        end
+    end
+    return spots, data
+end
+
+-- Fixes a Cement Heart to one heart, the library's sticky link, which it keeps while that heart lasts
+local function pin(cement, spot)
+    cement.Sticky = spot.Health
+    cement.StickyIndex = spot.Index
+    cement.StickFailed = nil
+end
+
+-- Puts a newly gained Cement Heart over the left-most heart it can sit on, shifting the ones already there one heart right; one that cannot move further stays, and those to its left close up against it
+local function placeNewest(player, newest)
+    local spots, data = cementSpots(player)
+    local held = {}
+    for rank, spot in ipairs(spots) do
+        if spot.Cement and spot.Cement ~= newest then held[#held + 1] = { Rank = rank, Cement = spot.Cement } end
+    end
+    if #held >= #spots then return end
+    local limit = #spots
+    for k = #held, 1, -1 do
+        local rank = math.min(held[k].Rank + 1, limit)
+        pin(held[k].Cement, spots[rank])
+        limit = rank - 1
+    end
+    pin(newest, spots[1])
+    data.Cached = {}
+end
+
+-- Adds one Cement Heart of the given HP without topping up cracked ones, then places it over the left-most heart
+local function addOne(player, hp, originalAddHealth, ...)
+    local data = CustomHealthAPI.Helper.GetSavedata(player)
+    local before, crackedHP = {}, {}
+    for _, cement in ipairs(cementMask(data)) do
+        before[cement] = true
+        if cement.HP < CEMENT_HEART.MAX_HP then
+            crackedHP[cement] = cement.HP
+            cement.HP = CEMENT_HEART.MAX_HP
+        end
+    end
+    originalAddHealth(player, CEMENT_HEART.KEY, hp, ...)
+    for cement, hp in pairs(crackedHP) do cement.HP = hp end
+    for _, cement in ipairs(cementMask(data)) do
+        if not before[cement] then
+            placeNewest(player, cement)
+            break
+        end
+    end
+    data.Cached = {}
+end
+
+-- Sends every Cement Heart gained, whether from a pickup, a start, a card or the library itself, through the same placement
+local function hookAddHealth()
+    CustomHealthAPI.POR_CementOriginals = CustomHealthAPI.POR_CementOriginals or {}
+    local originals = CustomHealthAPI.POR_CementOriginals
+    originals.LibraryAddHealth = originals.LibraryAddHealth or CustomHealthAPI.Library.AddHealth
+    local originalAddHealth = originals.LibraryAddHealth
+    CustomHealthAPI.Library.AddHealth = function(player, key, hp, ...)
+        if key ~= CEMENT_HEART.KEY or type(hp) ~= "number" or hp <= 0 or not CustomHealthAPI.Helper.GetSavedata(player) then
+            return originalAddHealth(player, key, hp, ...)
+        end
+        for _ = 1, math.floor(hp / CEMENT_HEART.MAX_HP) do
+            addOne(player, CEMENT_HEART.MAX_HP, originalAddHealth, ...)
+        end
+        if hp % CEMENT_HEART.MAX_HP > 0 then
+            addOne(player, hp % CEMENT_HEART.MAX_HP, originalAddHealth, ...)
         end
     end
 end
 
--- Gives a player one Cement Heart fixed over the left-most heart; once that heart is empty it moves like any other
+hookAddHealth()
+
+-- Keeps each Cement Heart's saved place in the health order current as hearts are added or lost, since the library only updates it when an overlay moves
+local function hookHealthOrder()
+    local originalAddOverlays = original("AddOverlaysToHealthOrder")
+    CustomHealthAPI.Helper.AddOverlaysToHealthOrder = function(player, healthOrder)
+        local result = originalAddOverlays(player, healthOrder)
+        for index, tab in ipairs(healthOrder) do
+            for _, overlay in ipairs(tab.Overlays or {}) do
+                if overlay.Key == CEMENT_HEART.KEY then overlay.StickyIndex = index end
+            end
+        end
+        return result
+    end
+end
+
+hookHealthOrder()
+
+-- Gives a player one Cement Heart; like every gained one it goes over the left-most heart
 function CEMENT_HEART.AddOnLeftMostHeart(player)
     CustomHealthAPI.Library.AddHealth(player, CEMENT_HEART.KEY, CEMENT_HEART.MAX_HP)
-    local data = CustomHealthAPI.Helper.GetSavedata(player)
-    local layer = data and data.OverlayHealthMaskLayers[CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY].OverlayLayerIndex]
-    local mask = layer and layer[CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY].MaskIndex]
-    local overlay = mask and mask[#mask]
-    local container = leftMostContainer(data)
-    if not overlay or not container then return end
-    overlay.POR_StickLeft = true
-    overlay.Sticky = container
-    overlay.StickFailed = nil
-    data.Cached = {}
 end
 
 -- The Cement Heart HP an older save's red Cement Heart becomes: 3 full, 2 cracked, and the hidden 1 none
@@ -222,7 +309,31 @@ local function convertLegacyRed(savedata, overlayMask)
     savedata.RedHealthMasks = masks
 end
 
--- Brings saved health up to date as it is restored: older red Cement Hearts convert, the Cement Heart layer is added where missing, and a starting Cement Heart is fixed to the left-most heart again, as saves cannot keep that link
+-- The saved hearts in the library's health order, so a saved place in that order finds its heart again
+local function savedHealthOrder(savedata)
+    local order = {}
+    for _, mask in ipairs(savedata.OtherHealthMasks or {}) do
+        for _, health in ipairs(mask) do
+            local def = CustomHealthAPI.PersistentData.HealthDefinitions[health.Key]
+            if def and (def.Type == CustomHealthAPI.Enums.HealthTypes.CONTAINER or def.Type == CustomHealthAPI.Enums.HealthTypes.SOUL) then
+                order[#order + 1] = health
+            end
+        end
+    end
+    return order
+end
+
+-- The place in the health order of the left-most heart container that can hold red health, where older saves fixed the starting Cement Heart
+local function leftMostIndex(order)
+    for index, health in ipairs(order) do
+        local def = CustomHealthAPI.PersistentData.HealthDefinitions[health.Key]
+        if def.Type == CustomHealthAPI.Enums.HealthTypes.CONTAINER and def.KindContained ~= CustomHealthAPI.Enums.HealthKinds.NONE then
+            return index
+        end
+    end
+end
+
+-- Brings saved health up to date as it is restored: older red Cement Hearts convert, the Cement Heart layer is added where missing, and each Cement Heart is fixed again to the heart at its saved place, as saves cannot keep that link
 function CEMENT_HEART.NormalizeSavedata(savedata)
     if type(savedata) ~= "table" or not savedata.OtherHealthMasks then return end
     savedata.OverlayHealthMaskLayers = savedata.OverlayHealthMaskLayers or {}
@@ -237,11 +348,17 @@ function CEMENT_HEART.NormalizeSavedata(savedata)
     local overlayMask = savedata.OverlayHealthMaskLayers[def.OverlayLayerIndex][def.MaskIndex]
     convertLegacyRed(savedata, overlayMask)
 
-    local container = leftMostContainer(savedata)
+    local order = savedHealthOrder(savedata)
     for _, overlay in ipairs(overlayMask) do
-        if overlay.POR_StickLeft and overlay.Sticky then
-            overlay.Sticky = container
-            overlay.StickFailed = container == nil or nil
+        if overlay.POR_StickLeft then
+            overlay.POR_StickLeft = nil
+            overlay.StickyIndex = overlay.Sticky and leftMostIndex(order) or nil
+        end
+        if overlay.StickyIndex and order[overlay.StickyIndex] then
+            overlay.Sticky = order[overlay.StickyIndex]
+            overlay.StickFailed = nil
+        else
+            overlay.Sticky = nil
         end
     end
     savedata.Cached = {}
@@ -311,10 +428,8 @@ end
 -- The player's cracked Cement Hearts, in no particular order
 local function crackedCements(player)
     local data = CustomHealthAPI.Helper.GetSavedata(player)
-    local def = CustomHealthAPI.PersistentData.HealthDefinitions[CEMENT_HEART.KEY]
-    local mask = data and data.OverlayHealthMaskLayers[def.OverlayLayerIndex] and data.OverlayHealthMaskLayers[def.OverlayLayerIndex][def.MaskIndex]
     local cracked = {}
-    for _, overlay in ipairs(mask or {}) do
+    for _, overlay in ipairs(cementMask(data)) do
         if overlay.HP > 0 and overlay.HP < CEMENT_HEART.MAX_HP then cracked[#cracked + 1] = overlay end
     end
     return cracked, data
@@ -345,27 +460,11 @@ local function firstCrackedToBeHit(player)
     end
 end
 
--- Moves cracked Cement Hearts to the right of full ones, so the newest full one sits further left; only the cement moves, never the heart beneath
-local function crackedToTheRight(player)
-    local order = cementsInHitOrder(player)
-    local hps = {}
-    for i, cement in ipairs(order) do hps[i] = cement.HP end
-    table.sort(hps)
-    for i, cement in ipairs(order) do cement.HP = hps[i] end
-end
-
--- One Cement Heart from a pickup: a full new one on a free heart, with cracked ones pushed to its right; with no free heart it mends the cracked one that would be hit first, with nothing left over
+-- One Cement Heart from a pickup: a full new one over the left-most heart while any heart is free; with no free heart it mends the cracked one that would be hit first, with nothing left over
 local function gainFromPickup(player)
     local cracked, data = crackedCements(player)
     if CustomHealthAPI.Library.CanPickKey(player, CEMENT_HEART.KEY) then
-        local crackedHP = {}
-        for i, overlay in ipairs(cracked) do
-            crackedHP[i] = overlay.HP
-            overlay.HP = CEMENT_HEART.MAX_HP
-        end
         CustomHealthAPI.Library.AddHealth(player, CEMENT_HEART.KEY, CEMENT_HEART.MAX_HP)
-        for i, overlay in ipairs(cracked) do overlay.HP = crackedHP[i] end
-        crackedToTheRight(player)
     else
         local target = firstCrackedToBeHit(player) or cracked[1]
         if not target then return end

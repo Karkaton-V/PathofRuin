@@ -51,7 +51,7 @@ function POR:TaintedNehemiahInit(player)
     player:AddCollectible(POR.Items.PISTANTHROPHOBIA, 0, false)
     pool:RemoveCollectible(POR.Items.PISTANTHROPHOBIA)
 
-    POR.CementHeart.AddOnLeftMostHeart(player) -- over the left-most of his 2 red hearts
+    POR.CementHeart.AddOnLeftMostHeart(player)
 end
 
 POR.NehemiahDamageMult = 1.15
