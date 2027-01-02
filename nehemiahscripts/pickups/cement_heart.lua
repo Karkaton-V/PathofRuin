@@ -73,13 +73,19 @@ local function cementOn(entry)
     end
 end
 
--- True when the next hit of these flags would land on a Cement Heart and be absorbed, so effects that save a fatal hit can stand aside
+-- True when the next hit of these flags would land on a Cement Heart and be absorbed, so effects that save a fatal hit can stand aside; empty containers at the front of the stream are passed over
 function CEMENT_HEART.WouldAbsorb(player, flags)
     if flags & DamageFlag.DAMAGE_FAKE ~= 0 or flags & DamageFlag.DAMAGE_RED_HEARTS ~= 0 or player:HasTrinket(TrinketType.TRINKET_CROW_HEART) then return false end
     if CustomHealthAPI.Helper.PlayerIsIgnored(player) then return false end
     local red, soul, bone = CustomHealthAPI.Helper.GetDamageStreams(player)
     local stream = (red and #red > 0 and red) or (soul and #soul > 0 and soul) or bone or {}
-    return cementOn(stream[1]) ~= nil
+    local otherMasks = CustomHealthAPI.Helper.GetSavedata(player).OtherHealthMasks
+    for _, entry in ipairs(stream) do
+        if cementOn(entry) then return true end
+        local other = entry.Other and otherMasks[entry.Other[1]][entry.Other[2]]
+        if entry.Red or (other and other.HP > 0) then return false end
+    end
+    return false
 end
 
 local streamContext
